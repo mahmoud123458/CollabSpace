@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../../components/ui/Toast';
 import { api } from '../../services/api';
 import {
@@ -28,6 +29,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login, register, setDirectAuth, loginWithGoogle } = useAuth();
+  const { lang, isRtl, toggleLanguage, t } = useLanguage();
   const { toast } = useToast();
 
   const [mode, setMode]               = useState<AuthMode>('login');
@@ -53,7 +55,7 @@ export default function LoginPage() {
       setGoogleLoading(true);
       setDirectAuth(tokenFromUrl)
         .then(() => {
-          toast('Signed in with Google! 🎉', 'success');
+          toast(t('auth.success.google'), 'success');
           navigate('/dashboard');
         })
         .finally(() => setGoogleLoading(false));
@@ -63,7 +65,7 @@ export default function LoginPage() {
         .then((res: any) => {
           if (res?.data?.token) {
             setDirectAuth(res.data.token, res.data.user);
-            toast('Signed in with Google! 🎉', 'success');
+            toast(t('auth.success.google'), 'success');
             navigate('/dashboard');
           }
         })
@@ -76,7 +78,7 @@ export default function LoginPage() {
     try {
       await loginWithGoogle();
     } catch (err: any) {
-      toast(err.message || 'Google authentication failed', 'error');
+      toast(err.message || t('auth.error.googleAuthentication'), 'error');
     } finally {
       setGoogleLoading(false);
     }
@@ -85,72 +87,72 @@ export default function LoginPage() {
   /* ── Form handlers ── */
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password) { toast('Please fill in all fields', 'error'); return; }
+    if (!email || !password) { toast(t('auth.error.fillFields'), 'error'); return; }
     setLoading(true);
     try {
       await login({ email, password, remember: rememberMe });
-      toast('Welcome back! 🎉', 'success');
+      toast(t('auth.success.welcomeBack'), 'success');
       navigate('/dashboard');
     } catch (err: any) {
-      toast(err?.message || 'Login failed', 'error');
+      toast(err?.message || t('auth.error.login'), 'error');
     } finally { setLoading(false); }
   }
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
-    if (!name || !email || !password || !confirm) { toast('Please fill in all fields', 'error'); return; }
-    if (password !== confirm) { toast('Passwords do not match', 'error'); return; }
+    if (!name || !email || !password || !confirm) { toast(t('auth.error.fillFields'), 'error'); return; }
+    if (password !== confirm) { toast(t('auth.error.passwordMismatch'), 'error'); return; }
     setLoading(true);
     try {
       await register({ name, email, password, password_confirmation: confirm });
-      toast('Account created! Welcome 🚀', 'success');
+      toast(t('auth.success.accountCreated'), 'success');
       navigate('/dashboard');
     } catch (err: any) {
-      toast(err?.message || 'Registration failed', 'error');
+      toast(err?.message || t('auth.error.registration'), 'error');
     } finally { setLoading(false); }
   }
 
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault();
-    if (!email) { toast('Enter your email', 'error'); return; }
+    if (!email) { toast(t('auth.error.enterEmail'), 'error'); return; }
     setLoading(true);
     try {
       await api.forgotPassword(email);
-      toast('OTP sent to your email ✉️', 'success');
+      toast(t('auth.success.otpSent'), 'success');
       setMode('otp');
     } catch (err: any) {
-      toast(err?.message || 'Failed to send OTP', 'error');
+      toast(err?.message || t('auth.error.sendOtp'), 'error');
     } finally { setLoading(false); }
   }
 
   async function handleOtp(e: React.FormEvent) {
     e.preventDefault();
-    if (!otp) { toast('Enter the OTP', 'error'); return; }
+    if (!otp) { toast(t('auth.error.enterOtp'), 'error'); return; }
     setLoading(true);
     try {
       await api.verifyResetOtp(email, otp);
-      toast('OTP verified ✅', 'success');
+      toast(t('auth.success.otpVerified'), 'success');
       setMode('reset');
     } catch (err: any) {
-      toast(err?.message || 'Invalid OTP', 'error');
+      toast(err?.message || t('auth.error.invalidOtp'), 'error');
     } finally { setLoading(false); }
   }
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
-    if (!newPw) { toast('Enter new password', 'error'); return; }
+    if (!newPw) { toast(t('auth.error.enterNewPassword'), 'error'); return; }
     setLoading(true);
     try {
       await api.resetPassword({ email, otp, password: newPw, password_confirmation: newPw });
-      toast('Password reset successfully! Please sign in.', 'success');
+      toast(t('auth.success.passwordReset'), 'success');
       setMode('login');
     } catch (err: any) {
-      toast(err?.message || 'Reset failed', 'error');
+      toast(err?.message || t('auth.error.reset'), 'error');
     } finally { setLoading(false); }
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] flex flex-col justify-between p-6 sm:p-10 font-sans">
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-[#F8F9FB] flex flex-col justify-between p-6 sm:p-10 font-sans">
       
       {/* ─── Top Header Bar: Logo + Language Selector ─── */}
       <div className="w-full max-w-6xl mx-auto flex items-center justify-between">
@@ -160,8 +162,13 @@ export default function LoginPage() {
 
         <div className="flex items-center gap-3">
           {/* Language Selector matching Figma */}
-          <button className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors">
-            <span>English</span>
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            aria-label={t(lang === 'ar' ? 'auth.language.switchToEnglish' : 'auth.language.switchToArabic')}
+            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
+          >
+            <span>{t(lang === 'ar' ? 'auth.language.english' : 'auth.language.arabic')}</span>
             <ChevronDown size={14} className="text-slate-400" />
           </button>
         </div>
@@ -174,18 +181,18 @@ export default function LoginPage() {
           {/* Header Title */}
           <div className="text-center mb-6">
             <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 tracking-tight">
-              {mode === 'login' && 'Sign In'}
-              {mode === 'register' && 'Sign Up'}
-              {mode === 'forgot' && 'Reset Password'}
-              {mode === 'otp' && 'Verify Code'}
-              {mode === 'reset' && 'New Password'}
+              {mode === 'login' && t('auth.title.signIn')}
+              {mode === 'register' && t('auth.title.signUp')}
+              {mode === 'forgot' && t('auth.title.resetPassword')}
+              {mode === 'otp' && t('auth.title.verifyCode')}
+              {mode === 'reset' && t('auth.title.newPassword')}
             </h1>
             <p className="text-slate-400 text-xs sm:text-sm mt-1.5 font-normal">
-              {mode === 'login' && "Welcome back, you've been missed!"}
-              {mode === 'register' && 'Create your Collabspace account'}
-              {mode === 'forgot' && "Enter your email to receive a reset code"}
-              {mode === 'otp' && 'Enter the 6-digit code sent to your email'}
-              {mode === 'reset' && 'Create a strong, new password'}
+              {mode === 'login' && t('auth.subtitle.welcomeBack')}
+              {mode === 'register' && t('auth.subtitle.createAccount')}
+              {mode === 'forgot' && t('auth.subtitle.forgotPassword')}
+              {mode === 'otp' && t('auth.subtitle.verifyCode')}
+              {mode === 'reset' && t('auth.subtitle.newPassword')}
             </p>
           </div>
 
@@ -201,14 +208,14 @@ export default function LoginPage() {
                   transition-all duration-150 shadow-sm active:scale-[0.99]"
               >
                 <GoogleIcon />
-                <span>Sign With Google</span>
+                <span>{t('auth.google')}</span>
               </button>
 
               {/* ── OR Divider ── */}
               <div className="relative flex items-center justify-center">
                 <div className="border-t border-slate-200 w-full" />
                 <span className="bg-white px-3 text-[11px] font-bold text-slate-400 tracking-wider uppercase absolute">
-                  OR
+                  {t('auth.or')}
                 </span>
               </div>
             </div>
@@ -224,15 +231,15 @@ export default function LoginPage() {
                   <Mail size={16} className="text-slate-400 shrink-0" />
                   <input
                     type="email"
-                    placeholder="Your Email"
+                    placeholder={t('auth.emailPlaceholder')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full text-xs text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
                     required
                   />
                 </div>
-                <span className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-medium text-slate-500">
-                  Email
+                <span className={`absolute -top-2 ${isRtl ? 'right-3' : 'left-3'} bg-white px-1 text-[10px] font-medium text-slate-500`}>
+                  {t('auth.email')}
                 </span>
               </div>
 
@@ -242,7 +249,7 @@ export default function LoginPage() {
                   <Lock size={16} className="text-slate-400 shrink-0" />
                   <input
                     type={showPass ? 'text' : 'password'}
-                    placeholder="Password"
+                    placeholder={t('auth.password')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full text-xs text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
@@ -256,8 +263,8 @@ export default function LoginPage() {
                     {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
-                <span className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-medium text-slate-500">
-                  Password
+                <span className={`absolute -top-2 ${isRtl ? 'right-3' : 'left-3'} bg-white px-1 text-[10px] font-medium text-slate-500`}>
+                  {t('auth.password')}
                 </span>
               </div>
 
@@ -270,14 +277,14 @@ export default function LoginPage() {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="w-4 h-4 rounded text-[#0062FF] focus:ring-0 border-slate-300 cursor-pointer"
                   />
-                  <span>Remember Me</span>
+                  <span>{t('auth.rememberMe')}</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => setMode('forgot')}
                   className="text-[#0062FF] hover:underline font-semibold"
                 >
-                  Forget Password?
+                  {t('auth.forgotPasswordLink')}
                 </button>
               </div>
 
@@ -288,18 +295,18 @@ export default function LoginPage() {
                 className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl
                   transition-all duration-150 shadow-md shadow-[#0062FF]/20 flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
               >
-                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Log in'}
+                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : t('auth.logIn')}
               </button>
 
               {/* Footer Switcher */}
               <p className="text-center text-xs text-slate-500 pt-2">
-                Don’t have an account yet?{' '}
+                {t('auth.noAccount')}{' '}
                 <button
                   type="button"
                   onClick={() => setMode('register')}
                   className="text-[#0062FF] font-bold hover:underline"
                 >
-                  Sign Up
+                  {t('auth.signUp')}
                 </button>
               </p>
             </form>
@@ -313,14 +320,14 @@ export default function LoginPage() {
                   <User size={16} className="text-slate-400 shrink-0" />
                   <input
                     type="text"
-                    placeholder="Full Name"
+                    placeholder={t('auth.fullName')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
                     required
                   />
                 </div>
-                <span className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-medium text-slate-500">Name</span>
+                <span className={`absolute -top-2 ${isRtl ? 'right-3' : 'left-3'} bg-white px-1 text-[10px] font-medium text-slate-500`}>{t('auth.fullName')}</span>
               </div>
 
               <div className="relative">
@@ -328,14 +335,14 @@ export default function LoginPage() {
                   <Mail size={16} className="text-slate-400 shrink-0" />
                   <input
                     type="email"
-                    placeholder="Your Email"
+                    placeholder={t('auth.emailPlaceholder')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
                     required
                   />
                 </div>
-                <span className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-medium text-slate-500">Email</span>
+                <span className={`absolute -top-2 ${isRtl ? 'right-3' : 'left-3'} bg-white px-1 text-[10px] font-medium text-slate-500`}>{t('auth.email')}</span>
               </div>
 
               <div className="relative">
@@ -343,14 +350,14 @@ export default function LoginPage() {
                   <Lock size={16} className="text-slate-400 shrink-0" />
                   <input
                     type={showPass ? 'text' : 'password'}
-                    placeholder="Password (min 8 chars)"
+                    placeholder={t('auth.passwordMinLength')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
                     required
                   />
                 </div>
-                <span className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-medium text-slate-500">Password</span>
+                <span className={`absolute -top-2 ${isRtl ? 'right-3' : 'left-3'} bg-white px-1 text-[10px] font-medium text-slate-500`}>{t('auth.password')}</span>
               </div>
 
               <div className="relative">
@@ -358,14 +365,14 @@ export default function LoginPage() {
                   <Lock size={16} className="text-slate-400 shrink-0" />
                   <input
                     type={showPass ? 'text' : 'password'}
-                    placeholder="Confirm Password"
+                    placeholder={t('auth.confirmPassword')}
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
                     className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
                     required
                   />
                 </div>
-                <span className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-medium text-slate-500">Confirm</span>
+                <span className={`absolute -top-2 ${isRtl ? 'right-3' : 'left-3'} bg-white px-1 text-[10px] font-medium text-slate-500`}>{t('auth.confirm')}</span>
               </div>
 
               <button
@@ -373,17 +380,17 @@ export default function LoginPage() {
                 disabled={loading}
                 className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl shadow-md transition-all mt-2"
               >
-                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Create Account'}
+                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : t('auth.createAccount')}
               </button>
 
               <p className="text-center text-xs text-slate-500 pt-2">
-                Already have an account?{' '}
+                {t('auth.alreadyHaveAccount')}{' '}
                 <button
                   type="button"
                   onClick={() => setMode('login')}
                   className="text-[#0062FF] font-bold hover:underline"
                 >
-                  Sign In
+                  {t('auth.signIn')}
                 </button>
               </p>
             </form>
@@ -397,14 +404,14 @@ export default function LoginPage() {
                   <Mail size={16} className="text-slate-400 shrink-0" />
                   <input
                     type="email"
-                    placeholder="Your Email"
+                    placeholder={t('auth.emailPlaceholder')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
                     required
                   />
                 </div>
-                <span className="absolute -top-2 left-3 bg-white px-1 text-[10px] font-medium text-slate-500">Email</span>
+                <span className={`absolute -top-2 ${isRtl ? 'right-3' : 'left-3'} bg-white px-1 text-[10px] font-medium text-slate-500`}>{t('auth.email')}</span>
               </div>
 
               <button
@@ -412,7 +419,7 @@ export default function LoginPage() {
                 disabled={loading}
                 className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl shadow-md transition-all"
               >
-                {loading ? <div className="w-4 h-4 border-2 border-white/30 mx-auto border-t-white rounded-full animate-spin" /> : 'Send Reset Code'}
+                {loading ? <div className="w-4 h-4 border-2 border-white/30 mx-auto border-t-white rounded-full animate-spin" /> : t('auth.sendResetCode')}
               </button>
 
               <button
@@ -420,7 +427,7 @@ export default function LoginPage() {
                 onClick={() => setMode('login')}
                 className="w-full text-center text-xs text-slate-500 hover:text-slate-800"
               >
-                ← Back to Sign In
+                {t('auth.backToSignIn')}
               </button>
             </form>
           )}
@@ -430,7 +437,7 @@ export default function LoginPage() {
             <form onSubmit={handleOtp} className="space-y-4">
               <input
                 type="text"
-                placeholder="6-Digit OTP"
+                placeholder={t('auth.otpPlaceholder')}
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 className="w-full h-12 text-center text-xl font-bold tracking-widest border border-slate-300 rounded-xl focus:border-[#0062FF] focus:outline-none"
@@ -441,7 +448,7 @@ export default function LoginPage() {
                 disabled={loading}
                 className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl shadow-md transition-all"
               >
-                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Verify Code'}
+                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : t('auth.verifyCode')}
               </button>
             </form>
           )}
@@ -451,7 +458,7 @@ export default function LoginPage() {
             <form onSubmit={handleReset} className="space-y-4">
               <input
                 type="password"
-                placeholder="New Password (min 8 chars)"
+                placeholder={t('auth.newPasswordMinLength')}
                 value={newPw}
                 onChange={(e) => setNewPw(e.target.value)}
                 className="w-full h-11 px-3.5 border border-slate-300 rounded-xl text-xs focus:border-[#0062FF] focus:outline-none"
@@ -462,7 +469,7 @@ export default function LoginPage() {
                 disabled={loading}
                 className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl shadow-md transition-all"
               >
-                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Save New Password'}
+                {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : t('auth.saveNewPassword')}
               </button>
             </form>
           )}
@@ -472,7 +479,7 @@ export default function LoginPage() {
 
       {/* ─── Footer ─── */}
       <div className="w-full text-center text-[11px] text-slate-400">
-        © 2025 Collabspace — Team C Competition Entry
+        {t('auth.footer')}
       </div>
 
       {/* ─── Google Account Modal ─── */}
