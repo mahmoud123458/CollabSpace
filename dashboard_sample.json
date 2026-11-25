@@ -1,0 +1,729 @@
+﻿{
+    "success":  true,
+    "data":  {
+                 "overview":  {
+                                  "projects":  {
+                                                   "total":  20,
+                                                   "active":  17,
+                                                   "completed":  3,
+                                                   "average_progress":  38.3
+                                               },
+                                  "tasks":  {
+                                                "total":  342,
+                                                "pending":  115,
+                                                "in_progress":  61,
+                                                "in_review":  35,
+                                                "completed":  131,
+                                                "pending_percentage":  33.6,
+                                                "in_progress_percentage":  17.8,
+                                                "in_review_percentage":  10.2,
+                                                "completed_percentage":  38.3,
+                                                "overdue":  114,
+                                                "assigned_to_me":  1,
+                                                "completion_rate":  38.3,
+                                                "by_priority":  {
+                                                                    "low":  81,
+                                                                    "medium":  121,
+                                                                    "high":  104,
+                                                                    "critical":  36
+                                                                }
+                                            },
+                                  "meetings":  {
+                                                   "upcoming_count":  6
+                                               },
+                                  "teams":  {
+                                                "total":  12
+                                            }
+                              },
+                 "project_overview":  {
+                                          "period":  "year",
+                                          "year":  2026,
+                                          "from":  "2026-01-01",
+                                          "to":  "2026-12-31",
+                                          "group_by":  "month",
+                                          "data":  [
+                                                       {
+                                                           "label":  "Jan 2026",
+                                                           "month":  "Jan",
+                                                           "month_number":  1,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  0,
+                                                           "created_tasks":  0,
+                                                           "completed_tasks":  0
+                                                       },
+                                                       {
+                                                           "label":  "Feb 2026",
+                                                           "month":  "Feb",
+                                                           "month_number":  2,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  0,
+                                                           "created_tasks":  0,
+                                                           "completed_tasks":  0
+                                                       },
+                                                       {
+                                                           "label":  "Mar 2026",
+                                                           "month":  "Mar",
+                                                           "month_number":  3,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  0,
+                                                           "created_tasks":  0,
+                                                           "completed_tasks":  0
+                                                       },
+                                                       {
+                                                           "label":  "Apr 2026",
+                                                           "month":  "Apr",
+                                                           "month_number":  4,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  1,
+                                                           "created_tasks":  7,
+                                                           "completed_tasks":  1
+                                                       },
+                                                       {
+                                                           "label":  "May 2026",
+                                                           "month":  "May",
+                                                           "month_number":  5,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  1,
+                                                           "created_tasks":  7,
+                                                           "completed_tasks":  8
+                                                       },
+                                                       {
+                                                           "label":  "Jun 2026",
+                                                           "month":  "Jun",
+                                                           "month_number":  6,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  1,
+                                                           "created_tasks":  16,
+                                                           "completed_tasks":  15
+                                                       },
+                                                       {
+                                                           "label":  "Jul 2026",
+                                                           "month":  "Jul",
+                                                           "month_number":  7,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  1,
+                                                           "created_tasks":  23,
+                                                           "completed_tasks":  26
+                                                       },
+                                                       {
+                                                           "label":  "Aug 2026",
+                                                           "month":  "Aug",
+                                                           "month_number":  8,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  1,
+                                                           "created_tasks":  11,
+                                                           "completed_tasks":  5
+                                                       },
+                                                       {
+                                                           "label":  "Sep 2026",
+                                                           "month":  "Sep",
+                                                           "month_number":  9,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  4,
+                                                           "created_tasks":  44,
+                                                           "completed_tasks":  6
+                                                       },
+                                                       {
+                                                           "label":  "Oct 2026",
+                                                           "month":  "Oct",
+                                                           "month_number":  10,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  7,
+                                                           "created_tasks":  159,
+                                                           "completed_tasks":  45
+                                                       },
+                                                       {
+                                                           "label":  "Nov 2026",
+                                                           "month":  "Nov",
+                                                           "month_number":  11,
+                                                           "year":  2026,
+                                                           "is_future":  false,
+                                                           "projects":  4,
+                                                           "created_tasks":  75,
+                                                           "completed_tasks":  25
+                                                       },
+                                                       {
+                                                           "label":  "Dec 2026",
+                                                           "month":  "Dec",
+                                                           "month_number":  12,
+                                                           "year":  2026,
+                                                           "is_future":  true,
+                                                           "projects":  0,
+                                                           "created_tasks":  0,
+                                                           "completed_tasks":  0
+                                                       }
+                                                   ]
+                                      },
+                 "active_projects":  {
+                                         "items":  [
+                                                       {
+                                                           "id":  30,
+                                                           "name":  "System",
+                                                           "progress":  0,
+                                                           "tasks_total":  null,
+                                                           "tasks_completed":  null
+                                                       },
+                                                       {
+                                                           "id":  23,
+                                                           "name":  "Project Collab",
+                                                           "progress":  7.69,
+                                                           "tasks_total":  13,
+                                                           "tasks_completed":  1
+                                                       },
+                                                       {
+                                                           "id":  19,
+                                                           "name":  "Alpha AI Platform",
+                                                           "progress":  100,
+                                                           "tasks_total":  3,
+                                                           "tasks_completed":  3
+                                                       },
+                                                       {
+                                                           "id":  10,
+                                                           "name":  "Payments \u0026 Billing Integration",
+                                                           "progress":  23.53,
+                                                           "tasks_total":  17,
+                                                           "tasks_completed":  4
+                                                       },
+                                                       {
+                                                           "id":  16,
+                                                           "name":  "Enterprise SSO \u0026 SCIM",
+                                                           "progress":  6.25,
+                                                           "tasks_total":  16,
+                                                           "tasks_completed":  1
+                                                       }
+                                                   ],
+                                         "pagination":  {
+                                                            "current_page":  1,
+                                                            "per_page":  5,
+                                                            "total":  17
+                                                        }
+                                     },
+                 "tasks":  {
+                               "items":  [
+                                             {
+                                                 "id":  365,
+                                                 "name":  "kfdsk",
+                                                 "priority":  "medium",
+                                                 "status":  "in_review",
+                                                 "status_label":  "In Review",
+                                                 "due_date":  "2026-11-21",
+                                                 "project":  {
+                                                                 "id":  23,
+                                                                 "name":  "Project Collab"
+                                                             },
+                                                 "assignee":  {
+                                                                  "id":  3,
+                                                                  "name":  "Alex Rivera",
+                                                                  "avatar_url":  "https://collabspace.huma-volve.com/storage/avatars/user-3-5fc1c638.png"
+                                                              }
+                                             },
+                                             {
+                                                 "id":  362,
+                                                 "name":  "Review and clarify details regarding Comment1",
+                                                 "priority":  "low",
+                                                 "status":  "in_review",
+                                                 "status_label":  "In Review",
+                                                 "due_date":  "2026-11-19",
+                                                 "project":  {
+                                                                 "id":  23,
+                                                                 "name":  "Project Collab"
+                                                             },
+                                                 "assignee":  {
+                                                                  "id":  70,
+                                                                  "name":  "Mohamed Hussein",
+                                                                  "avatar_url":  null
+                                                              }
+                                             },
+                                             {
+                                                 "id":  360,
+                                                 "name":  "Review and clarify details regarding Comment1",
+                                                 "priority":  "low",
+                                                 "status":  "in_review",
+                                                 "status_label":  "In Review",
+                                                 "due_date":  "2026-11-19",
+                                                 "project":  {
+                                                                 "id":  23,
+                                                                 "name":  "Project Collab"
+                                                             },
+                                                 "assignee":  {
+                                                                  "id":  70,
+                                                                  "name":  "Mohamed Hussein",
+                                                                  "avatar_url":  null
+                                                              }
+                                             },
+                                             {
+                                                 "id":  361,
+                                                 "name":  "Review and clarify details regarding Comment1",
+                                                 "priority":  "low",
+                                                 "status":  "pending",
+                                                 "status_label":  "Pending",
+                                                 "due_date":  "2026-11-19",
+                                                 "project":  {
+                                                                 "id":  23,
+                                                                 "name":  "Project Collab"
+                                                             },
+                                                 "assignee":  {
+                                                                  "id":  70,
+                                                                  "name":  "Mohamed Hussein",
+                                                                  "avatar_url":  null
+                                                              }
+                                             },
+                                             {
+                                                 "id":  359,
+                                                 "name":  "Review and clarify details regarding Comment1",
+                                                 "priority":  "low",
+                                                 "status":  "pending",
+                                                 "status_label":  "Pending",
+                                                 "due_date":  "2026-11-19",
+                                                 "project":  {
+                                                                 "id":  23,
+                                                                 "name":  "Project Collab"
+                                                             },
+                                                 "assignee":  {
+                                                                  "id":  70,
+                                                                  "name":  "Mohamed Hussein",
+                                                                  "avatar_url":  null
+                                                              }
+                                             }
+                                         ],
+                               "pagination":  {
+                                                  "current_page":  1,
+                                                  "per_page":  5,
+                                                  "total":  342
+                                              }
+                           },
+                 "teams":  {
+                               "items":  [
+                                             {
+                                                 "id":  1,
+                                                 "name":  "Backend Team",
+                                                 "description":  "Responsible for core APIs, microservices, and database architecture.",
+                                                 "members_count":  7,
+                                                 "projects_count":  12
+                                             },
+                                             {
+                                                 "id":  11,
+                                                 "name":  "Growth Squad",
+                                                 "description":  "Cross-functional squad running experiments on activation and retention.",
+                                                 "members_count":  8,
+                                                 "projects_count":  1
+                                             },
+                                             {
+                                                 "id":  9,
+                                                 "name":  "Product \u0026 Delivery",
+                                                 "description":  "Roadmap, backlog grooming, and agile ceremonies.",
+                                                 "members_count":  6,
+                                                 "projects_count":  1
+                                             },
+                                             {
+                                                 "id":  3,
+                                                 "name":  "Mobile Team",
+                                                 "description":  "Builds and ships the iOS and Android apps.",
+                                                 "members_count":  7,
+                                                 "projects_count":  4
+                                             },
+                                             {
+                                                 "id":  4,
+                                                 "name":  "QA Team",
+                                                 "description":  "Automated testing, quality gates, and release sign-offs.",
+                                                 "members_count":  8,
+                                                 "projects_count":  3
+                                             },
+                                             {
+                                                 "id":  2,
+                                                 "name":  "Frontend Team",
+                                                 "description":  "Responsible for web client interfaces and the design system implementation.",
+                                                 "members_count":  9,
+                                                 "projects_count":  7
+                                             },
+                                             {
+                                                 "id":  5,
+                                                 "name":  "UI/UX Design",
+                                                 "description":  "User research, wireframes, prototypes, and visual design.",
+                                                 "members_count":  5,
+                                                 "projects_count":  5
+                                             },
+                                             {
+                                                 "id":  12,
+                                                 "name":  "Interns 2026",
+                                                 "description":  "Summer internship cohort working on internal tooling.",
+                                                 "members_count":  7,
+                                                 "projects_count":  1
+                                             },
+                                             {
+                                                 "id":  8,
+                                                 "name":  "Security Guild",
+                                                 "description":  "Application security reviews, pentests and compliance.",
+                                                 "members_count":  6,
+                                                 "projects_count":  2
+                                             },
+                                             {
+                                                 "id":  10,
+                                                 "name":  "Customer Success",
+                                                 "description":  "Onboarding enterprise clients and handling escalations.",
+                                                 "members_count":  5,
+                                                 "projects_count":  4
+                                             }
+                                         ],
+                               "pagination":  {
+                                                  "current_page":  1,
+                                                  "per_page":  10,
+                                                  "total":  12
+                                              }
+                           },
+                 "upcoming_meetings":  {
+                                           "items":  [
+                                                         {
+                                                             "id":  8,
+                                                             "title":  "Daily Standup - Cloud Migration \u0026 Infrastructure Overhaul",
+                                                             "date":  "2026-11-23",
+                                                             "start_time":  "16:00:00",
+                                                             "end_time":  "16:15:00",
+                                                             "meeting_link":  "https://teams.microsoft.com/l/meetup-join/6b00e81058",
+                                                             "project":  {
+                                                                             "id":  2,
+                                                                             "name":  "Cloud Migration \u0026 Infrastructure Overhaul"
+                                                                         },
+                                                             "creator":  {
+                                                                             "id":  1,
+                                                                             "name":  "System Administrator"
+                                                                         },
+                                                             "participants":  [
+                                                                                  "@{id=1; name=System Administrator; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-1-a7e18338.png}",
+                                                                                  "@{id=22; name=Yasmin Garcia; avatar_url=}",
+                                                                                  "@{id=24; name=Leila Shawky; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-24-e07a7c2a.png}",
+                                                                                  "@{id=26; name=Amr Kamal; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-26-581918f4.png}",
+                                                                                  "@{id=37; name=Khaled Zaki; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-37-28fbfa58.png}",
+                                                                                  "@{id=38; name=Ines Rossi; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-38-79ae2595.png}"
+                                                                              ]
+                                                         },
+                                                         {
+                                                             "id":  19,
+                                                             "title":  "Sprint Review \u0026 Demo - Customer Portal Redesign",
+                                                             "date":  "2026-11-28",
+                                                             "start_time":  "09:00:00",
+                                                             "end_time":  "09:30:00",
+                                                             "meeting_link":  "https://teams.microsoft.com/l/meetup-join/242d82ba7a",
+                                                             "project":  {
+                                                                             "id":  4,
+                                                                             "name":  "Customer Portal Redesign"
+                                                                         },
+                                                             "creator":  {
+                                                                             "id":  8,
+                                                                             "name":  "Karim Adel"
+                                                                         },
+                                                             "participants":  [
+                                                                                  "@{id=3; name=Alex Rivera; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-3-5fc1c638.png}",
+                                                                                  "@{id=8; name=Karim Adel; avatar_url=https://collabspace.huma-volve.com/storage/avatars/VyFxqS8mZ8M64aqvq9gijVSyVqxOU3pOe1xh9Xfc.png}",
+                                                                                  "@{id=34; name=Ines Kamal; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-34-293e8992.png}",
+                                                                                  "@{id=40; name=Kenji Helmy; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-40-88ce5421.png}",
+                                                                                  "@{id=41; name=Mariam Kamal; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-41-907800a6.png}",
+                                                                                  "@{id=46; name=Dina Haddad; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-46-3635ee13.png}"
+                                                                              ]
+                                                         },
+                                                         {
+                                                             "id":  46,
+                                                             "title":  "Client Check-in - Public REST API \u0026 Developer Docs",
+                                                             "date":  "2026-11-28",
+                                                             "start_time":  "15:30:00",
+                                                             "end_time":  "16:30:00",
+                                                             "meeting_link":  "https://teams.microsoft.com/l/meetup-join/0d49bb1b2e",
+                                                             "project":  {
+                                                                             "id":  9,
+                                                                             "name":  "Public REST API \u0026 Developer Docs"
+                                                                         },
+                                                             "creator":  {
+                                                                             "id":  2,
+                                                                             "name":  "Sarah Connor"
+                                                                         },
+                                                             "participants":  [
+                                                                                  "@{id=2; name=Sarah Connor; avatar_url=https://collabspace.huma-volve.com/storage/avatars/R3ZWNE6O4XEB1ccaWlXQsRsErRzpKZXzYWNjY8e6.jpg}",
+                                                                                  "@{id=21; name=Mohamed Haddad; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-21-c9f183ae.png}",
+                                                                                  "@{id=22; name=Yasmin Garcia; avatar_url=}",
+                                                                                  "@{id=23; name=Mahmoud Ramadan; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-23-5a1c6212.png}",
+                                                                                  "@{id=30; name=Sophia Zaki; avatar_url=}",
+                                                                                  "@{id=39; name=Mariam Fathy; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-39-35340494.png}"
+                                                                              ]
+                                                         },
+                                                         {
+                                                             "id":  63,
+                                                             "title":  "Backlog Grooming - Internal Admin Tools",
+                                                             "date":  "2026-11-30",
+                                                             "start_time":  "10:00:00",
+                                                             "end_time":  "11:30:00",
+                                                             "meeting_link":  "https://zoom.us/j/4672f85d22",
+                                                             "project":  {
+                                                                             "id":  11,
+                                                                             "name":  "Internal Admin Tools"
+                                                                         },
+                                                             "creator":  {
+                                                                             "id":  9,
+                                                                             "name":  "Nour El-Din"
+                                                                         },
+                                                             "participants":  [
+                                                                                  "@{id=9; name=Nour El-Din; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-9-22f5f753.png}",
+                                                                                  "@{id=11; name=Layla Ibrahim; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-11-d7ba6f8a.png}",
+                                                                                  "@{id=19; name=Samir Shawky; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-19-c3da095b.png}",
+                                                                                  "@{id=22; name=Yasmin Garcia; avatar_url=}",
+                                                                                  "@{id=23; name=Mahmoud Ramadan; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-23-5a1c6212.png}",
+                                                                                  "@{id=26; name=Amr Kamal; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-26-581918f4.png}",
+                                                                                  "@{id=32; name=Rana Schmidt; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-32-1ef54cd6.png}",
+                                                                                  "@{id=37; name=Khaled Zaki; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-37-28fbfa58.png}"
+                                                                              ]
+                                                         },
+                                                         {
+                                                             "id":  55,
+                                                             "title":  "Retrospective - Payments \u0026 Billing Integration",
+                                                             "date":  "2026-12-02",
+                                                             "start_time":  "16:00:00",
+                                                             "end_time":  "16:15:00",
+                                                             "meeting_link":  "https://meet.google.com/3ed0a50e31",
+                                                             "project":  {
+                                                                             "id":  10,
+                                                                             "name":  "Payments \u0026 Billing Integration"
+                                                                         },
+                                                             "creator":  {
+                                                                             "id":  8,
+                                                                             "name":  "Karim Adel"
+                                                                         },
+                                                             "participants":  [
+                                                                                  "@{id=8; name=Karim Adel; avatar_url=https://collabspace.huma-volve.com/storage/avatars/VyFxqS8mZ8M64aqvq9gijVSyVqxOU3pOe1xh9Xfc.png}",
+                                                                                  "@{id=15; name=Mohamed Tanaka; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-15-12f4e259.png}",
+                                                                                  "@{id=25; name=Fatma Fathy; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-25-ff5044c2.png}",
+                                                                                  "@{id=35; name=Ethan Ramadan; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-35-26047d8c.png}",
+                                                                                  "@{id=44; name=Ali Tanaka; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-44-d63fa7df.png}",
+                                                                                  "@{id=48; name=Ziad Shawky; avatar_url=https://collabspace.huma-volve.com/storage/avatars/user-48-19093820.png}"
+                                                                              ]
+                                                         }
+                                                     ]
+                                       },
+                 "recent_files":  {
+                                      "items":  [
+                                                    {
+                                                        "id":  149,
+                                                        "name":  "whiteboard_brainstorm.jpg",
+                                                        "mime_type":  "image/jpeg",
+                                                        "file_size_formatted":  "36.6 KB",
+                                                        "download_url":  "/api/v1/files/149/download",
+                                                        "uploaded_by":  {
+                                                                            "id":  1,
+                                                                            "name":  "System Administrator"
+                                                                        },
+                                                        "project":  {
+                                                                        "id":  23,
+                                                                        "name":  "Project Collab"
+                                                                    },
+                                                        "created_at":  "2026-11-11T20:36:42+00:00"
+                                                    },
+                                                    {
+                                                        "id":  148,
+                                                        "name":  "Aya_Hassan_Frontend_Developer_CV.pdf",
+                                                        "mime_type":  "application/pdf",
+                                                        "file_size_formatted":  "265.3 KB",
+                                                        "download_url":  "/api/v1/files/148/download",
+                                                        "uploaded_by":  {
+                                                                            "id":  1,
+                                                                            "name":  "System Administrator"
+                                                                        },
+                                                        "project":  {
+                                                                        "id":  23,
+                                                                        "name":  "Project Collab"
+                                                                    },
+                                                        "created_at":  "2026-11-11T20:36:23+00:00"
+                                                    },
+                                                    {
+                                                        "id":  85,
+                                                        "name":  "README.md",
+                                                        "mime_type":  "text/markdown",
+                                                        "file_size_formatted":  "198 B",
+                                                        "download_url":  "/api/v1/files/85/download",
+                                                        "uploaded_by":  {
+                                                                            "id":  48,
+                                                                            "name":  "Ziad Shawky"
+                                                                        },
+                                                        "project":  {
+                                                                        "id":  10,
+                                                                        "name":  "Payments \u0026 Billing Integration"
+                                                                    },
+                                                        "created_at":  "2026-11-04T09:03:29+00:00"
+                                                    },
+                                                    {
+                                                        "id":  89,
+                                                        "name":  "whiteboard_brainstorm.jpg",
+                                                        "mime_type":  "image/jpeg",
+                                                        "file_size_formatted":  "36.6 KB",
+                                                        "download_url":  "/api/v1/files/89/download",
+                                                        "uploaded_by":  {
+                                                                            "id":  36,
+                                                                            "name":  "Arjun Helmy"
+                                                                        },
+                                                        "project":  {
+                                                                        "id":  11,
+                                                                        "name":  "Internal Admin Tools"
+                                                                    },
+                                                        "created_at":  "2026-11-04T08:01:34+00:00"
+                                                    },
+                                                    {
+                                                        "id":  82,
+                                                        "name":  "team_members_mockup.png",
+                                                        "mime_type":  "image/png",
+                                                        "file_size_formatted":  "7.8 KB",
+                                                        "download_url":  "/api/v1/files/82/download",
+                                                        "uploaded_by":  {
+                                                                            "id":  44,
+                                                                            "name":  "Ali Tanaka"
+                                                                        },
+                                                        "project":  {
+                                                                        "id":  10,
+                                                                        "name":  "Payments \u0026 Billing Integration"
+                                                                    },
+                                                        "created_at":  "2026-11-04T04:37:56+00:00"
+                                                    }
+                                                ],
+                                      "pagination":  {
+                                                         "current_page":  1,
+                                                         "per_page":  5,
+                                                         "total":  139
+                                                     }
+                                  },
+                 "recent_activity":  {
+                                         "items":  [
+                                                       {
+                                                           "id":  2707,
+                                                           "category":  "auth",
+                                                           "action":  "user_login",
+                                                           "description":  "User logged in successfully.",
+                                                           "user":  {
+                                                                        "id":  1,
+                                                                        "name":  "System Administrator",
+                                                                        "avatar_url":  "https://collabspace.huma-volve.com/storage/avatars/user-1-a7e18338.png"
+                                                                    },
+                                                           "created_at":  "2026-11-23T11:58:38+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2706,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  89,
+                                                                        "name":  "Mahmoud Ahmed",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T11:44:11+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2705,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  88,
+                                                                        "name":  "Marah",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T11:31:51+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2704,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  87,
+                                                                        "name":  "ttt",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T11:19:24+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2703,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  86,
+                                                                        "name":  "Ahmed Hassan",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T10:52:45+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2702,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  85,
+                                                                        "name":  "Hagar Gamal",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T10:48:13+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2701,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  84,
+                                                                        "name":  "ali",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T10:33:48+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2700,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  83,
+                                                                        "name":  "Ali Hassan",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T10:29:40+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2699,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  82,
+                                                                        "name":  "Mohamed Eltohamy",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T10:26:47+00:00"
+                                                       },
+                                                       {
+                                                           "id":  2698,
+                                                           "category":  "auth",
+                                                           "action":  "user_registered",
+                                                           "description":  "User registered a new account.",
+                                                           "user":  {
+                                                                        "id":  81,
+                                                                        "name":  "Salma Abdelwahed",
+                                                                        "avatar_url":  null
+                                                                    },
+                                                           "created_at":  "2026-11-23T10:26:38+00:00"
+                                                       }
+                                                   ],
+                                         "pagination":  {
+                                                            "current_page":  1,
+                                                            "per_page":  10,
+                                                            "total":  2707
+                                                        }
+                                     }
+             }
+}
