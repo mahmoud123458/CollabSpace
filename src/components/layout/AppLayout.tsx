@@ -11,7 +11,6 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useLanguage } from '../../context/LanguageContext';
 import { AIAssistantDrawer } from '../ai/AIAssistantDrawer';
 
 const NAV_TABS = [
@@ -25,7 +24,6 @@ const NAV_TABS = [
 
 export const AppLayout: React.FC = () => {
   const { user, logout, isAdmin } = useAuth();
-  const { isRtl } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 

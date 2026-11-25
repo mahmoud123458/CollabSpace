@@ -17,7 +17,6 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useLanguage } from '../../context/LanguageContext';
 import { api } from '../../services/api';
 
 interface SidebarProps {
@@ -28,7 +27,6 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed, onOpenAI }) => {
   const { user, isAdmin, isPM, logout } = useAuth();
-  const { t, isRtl } = useLanguage();
   const navigate = useNavigate();
   const [unreadTasks, setUnreadTasks] = useState<number>(0);
 
@@ -45,20 +43,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed, onOpe
   }, []);
 
   const navItems = [
-    { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-    { to: '/projects', label: t('nav.projects'), icon: FolderKanban },
-    { to: '/kanban', label: t('nav.kanban'), icon: CheckSquare, badge: unreadTasks > 0 ? unreadTasks : undefined },
-    { to: '/teams', label: t('nav.teams'), icon: Users },
-    { to: '/meetings', label: t('nav.meetings'), icon: Calendar },
-    { to: '/files', label: t('nav.files'), icon: FolderOpen },
-    { to: '/chat', label: t('nav.chat'), icon: MessageSquare },
-    { to: '/reports', label: t('nav.reports'), icon: BarChart3 },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/projects', label: 'Projects', icon: FolderKanban },
+    { to: '/kanban', label: 'Kanban Board', icon: CheckSquare, badge: unreadTasks > 0 ? unreadTasks : undefined },
+    { to: '/teams', label: 'Teams', icon: Users },
+    { to: '/meetings', label: 'Meetings', icon: Calendar },
+    { to: '/files', label: 'Files & Assets', icon: FolderOpen },
+    { to: '/chat', label: 'Project Chat', icon: MessageSquare },
+    { to: '/reports', label: 'Reports & Analytics', icon: BarChart3 },
   ];
 
   const adminItems = [
-    { to: '/admin/users', label: t('nav.users'), icon: UserCheck, adminOnly: true },
-    { to: '/admin/ai-settings', label: t('nav.ai_settings'), icon: Sliders, adminOnly: true },
-    { to: '/admin/audit-logs', label: t('nav.audit_logs'), icon: ShieldCheck, pmAllowed: true },
+    { to: '/admin/users', label: 'User Management', icon: UserCheck, adminOnly: true },
+    { to: '/admin/ai-settings', label: 'System Settings', icon: Sliders, adminOnly: true },
+    { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck, pmAllowed: true },
   ];
 
   const handleLogout = async () => {
@@ -68,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed, onOpe
 
   return (
     <aside
-      className={`fixed top-0 bottom-0 ${isRtl ? 'right-0 border-l' : 'left-0 border-r'} z-30 flex flex-col bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 transition-all duration-300 ${
+      className={`fixed top-0 bottom-0 left-0 border-r z-30 flex flex-col bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 transition-all duration-300 ${
         collapsed ? 'w-20' : 'w-64'
       }`}
     >
@@ -93,9 +91,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed, onOpe
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? (
-            isRtl ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" />
           ) : (
-            isRtl ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4" />
           )}
         </button>
       </div>
@@ -187,7 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, setCollapsed, onOpe
           {!collapsed && (
             <button
               onClick={handleLogout}
-              title={t('nav.logout')}
+              title="Sign Out"
               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
             >
               <LogOut className="w-4 h-4" />

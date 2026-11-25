@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Search,
   Bell,
-  Globe,
   HelpCircle,
   CheckCheck,
   Trash2,
@@ -11,7 +10,6 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useLanguage } from '../../context/LanguageContext';
 import { useToast } from '../ui/Toast';
 import { api } from '../../services/api';
 import { AppNotification } from '../../types';
@@ -22,7 +20,6 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenAI }) => {
   const { user, logout } = useAuth();
-  const { lang, toggleLanguage, isRtl } = useLanguage();
   const { success, error } = useToast();
   const navigate = useNavigate();
 
@@ -101,15 +98,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAI }) => {
     <header className="h-16 sticky top-0 z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 md:px-6 flex items-center justify-between gap-4">
       {/* Search Input */}
       <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md hidden sm:block">
-        <Search className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${isRtl ? 'right-3' : 'left-3'}`} />
+        <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 left-3" />
         <input
           type="text"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
-          placeholder={lang === 'ar' ? 'بحث في المشاريع والمهام...' : 'Search projects, tasks, teams...'}
-          className={`w-full py-2 text-sm bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder-slate-400 rounded-xl border border-transparent focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition-all ${
-            isRtl ? 'pr-9 pl-4' : 'pl-9 pr-4'
-          }`}
+          placeholder="Search projects, tasks, teams..."
+          className="w-full py-2 pl-9 pr-4 text-sm bg-slate-100 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder-slate-400 rounded-xl border border-transparent focus:border-brand-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition-all"
         />
       </form>
 
@@ -141,7 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAI }) => {
           </button>
 
           {notifOpen && (
-            <div className={`absolute top-full mt-2 ${isRtl ? 'left-0' : 'right-0'} w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95`}>
+            <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95">
               <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h4 className="font-bold text-sm text-slate-900 dark:text-white">Notifications</h4>
@@ -197,16 +192,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAI }) => {
           )}
         </div>
 
-        {/* Language Toggle */}
-        <button
-          onClick={toggleLanguage}
-          className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1 text-xs font-bold"
-          title={lang === 'en' ? 'تبديل للعربية' : 'Switch to English'}
-        >
-          <Globe className="w-4 h-4" />
-          <span>{lang === 'en' ? 'AR' : 'EN'}</span>
-        </button>
-
         {/* User Profile Popover */}
         <div className="relative" ref={profileRef}>
           <button
@@ -223,7 +208,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAI }) => {
           </button>
 
           {profileOpen && (
-            <div className={`absolute top-full mt-2 ${isRtl ? 'left-0' : 'right-0'} w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50 animate-in fade-in zoom-in-95`}>
+            <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50 animate-in fade-in zoom-in-95">
               <div className="p-2.5 border-b border-slate-100 dark:border-slate-800">
                 <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{user?.name}</p>
                 <p className="text-xs text-slate-400 truncate">{user?.email}</p>

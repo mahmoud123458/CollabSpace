@@ -11,9 +11,6 @@
     font-family: var(--font-sans);
   }
 
-  [dir="rtl"] {
-    font-family: 'Cairo', var(--font-sans);
-  }
 }
 
 /* Custom Scrollbar */
