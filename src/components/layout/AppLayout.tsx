@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { AIAssistantDrawer } from '../ai/AIAssistantDrawer';
+import { buildProjectsSearchUrl } from '../../pages/projects/projectListModel';
 
 const NAV_TABS = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -34,6 +35,11 @@ export const AppLayout: React.FC = () => {
   const handleLogout = async () => {
     await logout();
     navigate('/login');
+  };
+
+  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (searchQuery.trim()) navigate(buildProjectsSearchUrl(searchQuery));
   };
 
   const isCurrentTab = (path: string) => {
@@ -84,16 +90,24 @@ export const AppLayout: React.FC = () => {
         <div className="flex items-center gap-3 sm:gap-4">
           
           {/* Search Bar Pill */}
-          <div className="relative hidden xl:block w-56">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <form onSubmit={handleSearchSubmit} className="relative hidden xl:block w-56">
+            <button
+              type="submit"
+              aria-label="Search projects"
+              disabled={!searchQuery.trim()}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 disabled:cursor-not-allowed"
+            >
+              <Search className="w-4 h-4" />
+            </button>
             <input
               type="text"
-              placeholder="Search"
+              aria-label="Search projects"
+              placeholder="Search projects"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-[#F3F4F6] dark:bg-slate-800 border-none rounded-full py-1.5 pl-9 pr-4 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0062FF]/50"
             />
-          </div>
+          </form>
 
           {/* Settings Icon */}
           <button

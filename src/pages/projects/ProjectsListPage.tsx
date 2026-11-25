@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   Plus,
   ChevronDown,
-  Filter,
   FileText,
   MoreVertical,
   X,
@@ -12,16 +11,20 @@ import {
 import { api } from '../../services/api';
 import { Project } from '../../types';
 import { useToast } from '../../components/ui/Toast';
+import { filterAndSortProjects } from './projectListModel';
 
 export const ProjectsListPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [sortBy, setSortBy] = useState('Newest');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest'>('newest');
+  const [teamFilter, setTeamFilter] = useState('All');
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Create Project Modal
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -35,27 +38,25 @@ export const ProjectsListPage: React.FC = () => {
   const fetchProjects = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await api.getProjects({ per_page: 50 });
-      if (res?.data) {
-        const list = Array.isArray(res.data) ? res.data : res.data.data || [];
-        setProjects(list);
-      }
-    } catch {
-      // Fallback sample data matching Figma
-      setProjects([
-        { id: 1, title: 'Project 1', status: 'active', priority: 'high', start_date: '2025-12-12', deadline: '2025-12-14', files_count: 22, description: 'E-commerce platform UI' } as any,
-        { id: 2, title: 'Project 2', status: 'completed', priority: 'medium', start_date: '2025-12-12', deadline: '2025-12-14', files_count: 18, description: 'Mobile app design' } as any,
-        { id: 3, title: 'Project 3', status: 'active', priority: 'high', start_date: '2025-12-12', deadline: '2025-12-14', files_count: 22, description: 'Design system library' } as any,
-        { id: 4, title: 'Project 4', status: 'active', priority: 'low', start_date: '2025-12-12', deadline: '2025-12-14', files_count: 14, description: 'Backend API migration' } as any,
-      ]);
+      const data = res?.data;
+      setProjects(Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
+    } catch (err: any) {
+      setProjects([]);
+      setLoadError(err?.message || 'Failed to load projects');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchProjects();
+    void fetchProjects();
   }, []);
+
+  useEffect(() => {
+    setSearch(searchParams.get('search') || '');
+  }, [searchParams]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,12 +80,20 @@ export const ProjectsListPage: React.FC = () => {
     }
   };
 
-  const filtered = projects.filter(p => {
-    const projectTitle = p.title || p.name || '';
-    const projectStatus = p.status || '';
-    const matchesSearch = projectTitle.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === 'All' || projectStatus.toLowerCase() === statusFilter.toLowerCase();
-    return matchesSearch && matchesStatus;
+  const availableTeams = Array.from(new Set(projects.flatMap(project => {
+    if (Array.isArray(project.teams)) return project.teams.map(team => team.name);
+    if (typeof project.teams === 'string') return project.teams.split(',');
+    return [];
+  })))
+    .map(team => team.trim())
+    .filter(Boolean)
+    .sort((left, right) => left.localeCompare(right));
+
+  const filtered = filterAndSortProjects(projects, {
+    query: search,
+    status: statusFilter,
+    sort: sortBy,
+    team: teamFilter === 'All' ? '' : teamFilter,
   });
 
   return (
@@ -121,25 +130,49 @@ export const ProjectsListPage: React.FC = () => {
 
         {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto">
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50">
-            <span>All Projects</span>
-            <ChevronDown size={13} className="text-slate-400" />
-          </button>
+          <label className="relative">
+            <span className="sr-only">Filter projects by status</span>
+            <select
+              value={statusFilter}
+              onChange={event => setStatusFilter(event.target.value)}
+              className="appearance-none px-3 py-1.5 pr-8 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50"
+            >
+              <option value="All">All Projects</option>
+              <option value="Planning">Planning</option>
+              <option value="In Progress">In Progress</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Completed">Completed</option>
+            </select>
+            <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          </label>
 
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50">
-            <span>sort : Newest</span>
-            <ChevronDown size={13} className="text-slate-400" />
-          </button>
+          <label className="relative">
+            <span className="sr-only">Sort projects</span>
+            <select
+              value={sortBy}
+              onChange={event => setSortBy(event.target.value as 'newest' | 'oldest')}
+              className="appearance-none px-3 py-1.5 pr-8 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50"
+            >
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+            </select>
+            <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          </label>
 
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50">
-            <span>Teams: Design</span>
-            <ChevronDown size={13} className="text-slate-400" />
-          </button>
-
-          <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50">
-            <span>Filter</span>
-            <Filter size={12} className="text-slate-400" />
-          </button>
+          {availableTeams.length > 0 && (
+            <label className="relative">
+              <span className="sr-only">Filter projects by team</span>
+              <select
+                value={teamFilter}
+                onChange={event => setTeamFilter(event.target.value)}
+                className="appearance-none px-3 py-1.5 pr-8 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50"
+              >
+                <option value="All">All Teams</option>
+                {availableTeams.map(team => <option key={team} value={team}>{team}</option>)}
+              </select>
+              <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            </label>
+          )}
         </div>
 
       </div>
@@ -159,18 +192,24 @@ export const ProjectsListPage: React.FC = () => {
                 <th className="py-3.5 px-4">Files</th>
                 <th className="py-3.5 px-4">Teams</th>
                 <th className="py-3.5 px-4">Priority</th>
-                <th className="py-3.5 px-4 text-right">
-                  <span className="w-6 h-6 rounded-full border border-slate-300 inline-flex items-center justify-center text-xs text-slate-400 cursor-pointer hover:border-black">
-                    +
-                  </span>
-                </th>
+                <th className="py-3.5 px-4 text-right" />
               </tr>
             </thead>
 
             {/* Table Body */}
             <tbody className="divide-y divide-slate-100 text-xs">
-              {filtered.map((p) => {
-                const isActive = p.status?.toLowerCase() === 'active' || p.status?.toLowerCase() === 'in progress';
+              {loading ? (
+                <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">Loading projects...</td></tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={8} className="p-8 text-center text-sm text-rose-600" role="alert">
+                    {loadError}{' '}
+                    <button onClick={() => void fetchProjects()} className="font-semibold underline">Retry</button>
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">No projects match these filters.</td></tr>
+              ) : filtered.map((p) => {
                 return (
                   <tr
                     key={p.id}
@@ -181,35 +220,25 @@ export const ProjectsListPage: React.FC = () => {
                       {p.title || p.name}
                     </td>
                     <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
-                      {p.start_date || '2025-12-12'}
+                      {p.start_date || '—'}
                     </td>
                     <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
-                      {p.deadline || '2025-12-14'}
+                      {p.deadline || '—'}
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap">
-                      <span className={`capitalize font-medium ${
-                        isActive ? 'text-slate-800' : 'text-slate-500'
-                      }`}>
-                        {isActive ? 'active' : 'Done'}
-                      </span>
+                      <span className="capitalize font-medium text-slate-800">{p.status || '—'}</span>
                     </td>
                     <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <FileText size={14} className="text-slate-400" />
-                        <span>{p.files_count || 22} Files</span>
+                        <span>{p.files_count ?? '—'} Files</span>
                       </div>
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap">
-                      <div className="flex items-center -space-x-1.5">
-                        <div className="w-6 h-6 rounded-full bg-slate-300 border-2 border-white" />
-                        <div className="w-6 h-6 rounded-full bg-slate-400 border-2 border-white" />
-                        <div className="w-6 h-6 rounded-full bg-slate-200 border-2 border-white" />
-                      </div>
+                      {Array.isArray(p.teams) ? p.teams.map(team => team.name).join(', ') || '—' : p.teams || '—'}
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap">
-                      <span className="font-semibold text-slate-800 capitalize">
-                        {p.priority || 'High'}
-                      </span>
+                      <span className="font-semibold text-slate-800 capitalize">{p.priority || '—'}</span>
                     </td>
                     <td className="py-4 px-4 text-right">
                       <button
