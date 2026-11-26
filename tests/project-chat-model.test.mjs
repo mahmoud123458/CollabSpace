@@ -57,3 +57,17 @@ test('unwraps a sent message from a nested API response', () => {
 
   assert.deepEqual(projectChatModel.unwrapApiItem({ data: { data: message } }), message);
 });
+
+test('does not append a sent message after switching projects', () => {
+  assert.deepEqual(
+    projectChatModel.getSentMessageEffects(2, 1, 'sent text', 'sent text'),
+    { appendToCurrentProject: false, clearDraft: true },
+  );
+});
+
+test('preserves a draft changed while a message is being sent', () => {
+  assert.deepEqual(
+    projectChatModel.getSentMessageEffects(1, 1, 'new draft', 'sent text'),
+    { appendToCurrentProject: true, clearDraft: false },
+  );
+});

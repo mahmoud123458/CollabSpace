@@ -8,6 +8,18 @@ export interface ProjectChannel {
   avatarText: string;
 }
 
+export function getSentMessageEffects(
+  currentProjectId: number | null,
+  targetProjectId: number,
+  currentDraft: string,
+  submittedText: string,
+): { appendToCurrentProject: boolean; clearDraft: boolean } {
+  return {
+    appendToCurrentProject: currentProjectId === targetProjectId,
+    clearDraft: currentDraft === submittedText,
+  };
+}
+
 export function unwrapApiList<T>(response: unknown): T[] {
   if (Array.isArray(response)) return response as T[];
   if (!response || typeof response !== 'object' || !('data' in response)) return [];

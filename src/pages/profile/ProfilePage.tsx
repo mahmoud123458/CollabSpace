@@ -14,6 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { Task, ProjectFile } from '../../types';
 import { useToast } from '../../components/ui/Toast';
+import { downloadFile } from '../../utils/fileDownload';
 
 export const ProfilePage: React.FC = () => {
   const { user, refreshProfile, updateUserLocally } = useAuth();
@@ -37,6 +38,7 @@ export const ProfilePage: React.FC = () => {
   // Tasks & Files
   const [userTasks, setUserTasks] = useState<Task[]>([]);
   const [userFiles, setUserFiles] = useState<ProjectFile[]>([]);
+  const [downloadingFileId, setDownloadingFileId] = useState<number | string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -66,6 +68,17 @@ export const ProfilePage: React.FC = () => {
       setAvatarFile(file);
       const url = URL.createObjectURL(file);
       setAvatarPreview(url);
+    }
+  };
+
+  const handleFileDownload = async (file: ProjectFile) => {
+    setDownloadingFileId(file.id);
+    try {
+      await downloadFile(file.id, file.name || file.file_name || 'download');
+    } catch (downloadError: unknown) {
+      error(downloadError instanceof Error ? downloadError.message : 'Failed to download file.');
+    } finally {
+      setDownloadingFileId(null);
     }
   };
 
@@ -362,13 +375,15 @@ export const ProfilePage: React.FC = () => {
                   <h4 className="font-bold text-xs text-slate-900 dark:text-white">{f.name || f.file_name}</h4>
                   <p className="text-[11px] text-slate-400">{f.file_size_formatted || 'File'}</p>
                 </div>
-                <a
-                  href={api.getDownloadUrl(f.id)}
-                  download
-                  className="p-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200"
+                <button
+                  type="button"
+                  onClick={() => void handleFileDownload(f)}
+                  disabled={downloadingFileId === f.id}
+                  aria-label={`Download ${f.name || f.file_name}`}
+                  className="p-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
-                </a>
+                </button>
               </div>
             ))
           )}

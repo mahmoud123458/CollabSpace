@@ -12,6 +12,7 @@ import { api } from '../../services/api';
 import type { Project, ProjectFile } from '../../types';
 import { useToast } from '../../components/ui/Toast';
 import { filterProjectFiles } from './fileModel';
+import { downloadFile } from '../../utils/fileDownload';
 
 function requestError(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
@@ -30,6 +31,7 @@ export const FilesPage: React.FC = () => {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadProjectId, setUploadProjectId] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [downloadingFileId, setDownloadingFileId] = useState<number | string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -104,6 +106,17 @@ export const FilesPage: React.FC = () => {
     setUploadFile(file);
   };
 
+  const handleFileDownload = async (file: ProjectFile) => {
+    setDownloadingFileId(file.id);
+    try {
+      await downloadFile(file.id, file.file_name || file.name || 'download');
+    } catch (error: unknown) {
+      toast(requestError(error, 'Failed to download file.'), 'error');
+    } finally {
+      setDownloadingFileId(null);
+    }
+  };
+
   const visibleFiles = filterProjectFiles(
     files,
     search,
@@ -167,7 +180,12 @@ export const FilesPage: React.FC = () => {
           ) : recentFiles.length ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {recentFiles.map(file => (
-                <FileCard key={`recent-${file.id}`} file={file} />
+                <FileCard
+                  key={`recent-${file.id}`}
+                  file={file}
+                  downloading={downloadingFileId === file.id}
+                  onDownload={() => void handleFileDownload(file)}
+                />
               ))}
             </div>
           ) : (
@@ -196,7 +214,14 @@ export const FilesPage: React.FC = () => {
             <p className="text-sm text-slate-500">Loading files...</p>
           ) : visibleFiles.length ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {visibleFiles.map(file => <FileCard key={file.id} file={file} />)}
+              {visibleFiles.map(file => (
+                <FileCard
+                  key={file.id}
+                  file={file}
+                  downloading={downloadingFileId === file.id}
+                  onDownload={() => void handleFileDownload(file)}
+                />
+              ))}
             </div>
           ) : (
             <p className="text-sm text-slate-500">
@@ -275,7 +300,7 @@ export const FilesPage: React.FC = () => {
   );
 };
 
-const FileCard: React.FC<{ file: ProjectFile }> = ({ file }) => (
+const FileCard: React.FC<{ file: ProjectFile; downloading: boolean; onDownload: () => void }> = ({ file, downloading, onDownload }) => (
   <div className="p-4 rounded-2xl border border-slate-200 hover:border-slate-300 transition-all flex items-center justify-between gap-3">
     <div className="flex items-center gap-3 min-w-0">
       <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
@@ -290,13 +315,14 @@ const FileCard: React.FC<{ file: ProjectFile }> = ({ file }) => (
       </div>
     </div>
 
-    <a
-      href={api.getDownloadUrl(file.id)}
-      download
+    <button
+      type="button"
+      onClick={onDownload}
+      disabled={downloading}
       aria-label={`Download ${file.file_name || file.name}`}
-      className="p-2 text-slate-400 hover:text-black transition-colors"
+      className="p-2 text-slate-400 hover:text-black transition-colors disabled:opacity-50"
     >
       <Download size={16} />
-    </a>
+    </button>
   </div>
 );

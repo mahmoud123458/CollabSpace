@@ -6,6 +6,7 @@ import { useToast } from '../../components/ui/Toast';
 import type { Project, ProjectMessage } from '../../types';
 import {
   filterProjectChannels,
+  getSentMessageEffects,
   toProjectChannels,
   unwrapApiItem,
   unwrapApiList,
@@ -29,6 +30,10 @@ export const ProjectChatPage: React.FC = () => {
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const requestId = useRef(0);
+  const selectedProjectIdRef = useRef<number | null>(null);
+  const inputMessageRef = useRef('');
+  selectedProjectIdRef.current = selectedProjectId;
+  inputMessageRef.current = inputMessage;
 
   const loadProjects = useCallback(async () => {
     try {
@@ -87,16 +92,23 @@ export const ProjectChatPage: React.FC = () => {
 
   const handleSend = async (event: React.FormEvent) => {
     event.preventDefault();
-    const message = inputMessage.trim();
-    if (!message || selectedProjectId === null || sending) return;
+    const submittedMessage = inputMessage.trim();
+    const targetProjectId = selectedProjectId;
+    if (!submittedMessage || targetProjectId === null || sending) return;
 
     setSending(true);
     try {
-      const response = await api.sendMessage(selectedProjectId, { message });
+      const response = await api.sendMessage(targetProjectId, { message: submittedMessage });
       const sentMessage = unwrapApiItem<ProjectMessage>(response);
       if (!sentMessage?.id) throw new Error('The server did not return the sent message.');
-      setMessages(current => [...current, sentMessage]);
-      setInputMessage('');
+      const effects = getSentMessageEffects(
+        selectedProjectIdRef.current,
+        targetProjectId,
+        inputMessageRef.current,
+        submittedMessage,
+      );
+      if (effects.appendToCurrentProject) setMessages(current => [...current, sentMessage]);
+      if (effects.clearDraft) setInputMessage('');
     } catch (error: unknown) {
       const message = getErrorMessage(error, 'Failed to send message.');
       toast(message, 'error');

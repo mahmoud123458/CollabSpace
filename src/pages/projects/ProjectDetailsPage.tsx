@@ -4,20 +4,11 @@ import { ChevronRight, CheckCircle2, Download, FileText } from 'lucide-react';
 import { api } from '../../services/api';
 import type { Project, ProjectFile, Task, Team } from '../../types';
 import { useToast } from '../../components/ui/Toast';
+import { responseList } from './projectDetailsModel';
+import { downloadFile } from '../../utils/fileDownload';
 
 function requestError(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
-}
-
-function responseList<T>(value: unknown): T[] {
-  if (Array.isArray(value)) return value as T[];
-  if (!value || typeof value !== 'object') return [];
-
-  const record = value as Record<string, unknown>;
-  if (Array.isArray(record.data)) return record.data as T[];
-  if (Array.isArray(record.items)) return record.items as T[];
-  if (Array.isArray(record.teams)) return record.teams as T[];
-  return [];
 }
 
 export const ProjectDetailsPage: React.FC = () => {
@@ -29,6 +20,7 @@ export const ProjectDetailsPage: React.FC = () => {
   const [files, setFiles] = useState<ProjectFile[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const [downloadingFileId, setDownloadingFileId] = useState<number | string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,21 +64,27 @@ export const ProjectDetailsPage: React.FC = () => {
       }
 
       if (taskResult.status === 'fulfilled') {
-        setTasks(responseList<Task>(taskResult.value?.data));
+        const taskList = responseList<Task>(taskResult.value?.data);
+        setTasks(taskList);
+        if (taskList === null) errors.push('Project tasks are unavailable.');
       } else {
         setTasks(null);
         errors.push(requestError(taskResult.reason, 'Failed to load project tasks.'));
       }
 
       if (teamResult.status === 'fulfilled') {
-        setTeams(responseList<Team>(teamResult.value?.data));
+        const teamList = responseList<Team>(teamResult.value?.data);
+        setTeams(teamList);
+        if (teamList === null) errors.push('Project teams are unavailable.');
       } else {
         setTeams(null);
         errors.push(requestError(teamResult.reason, 'Failed to load project teams.'));
       }
 
       if (fileResult.status === 'fulfilled') {
-        setFiles(responseList<ProjectFile>(fileResult.value?.data));
+        const fileList = responseList<ProjectFile>(fileResult.value?.data);
+        setFiles(fileList);
+        if (fileList === null) errors.push('Project files are unavailable.');
       } else {
         setFiles(null);
         errors.push(requestError(fileResult.reason, 'Failed to load project files.'));
@@ -102,6 +100,17 @@ export const ProjectDetailsPage: React.FC = () => {
       active = false;
     };
   }, [id, toast]);
+
+  const handleFileDownload = async (file: ProjectFile) => {
+    setDownloadingFileId(file.id);
+    try {
+      await downloadFile(file.id, file.file_name || file.name || 'download');
+    } catch (error: unknown) {
+      toast(requestError(error, 'Failed to download file.'), 'error');
+    } finally {
+      setDownloadingFileId(null);
+    }
+  };
 
   const taskStats = project?.tasks_statistics;
   const totalTasks = taskStats?.total ?? project?.tasks_total ?? null;
@@ -227,14 +236,15 @@ export const ProjectDetailsPage: React.FC = () => {
                       <p className="text-[10px] text-slate-400">{file.file_size_formatted || 'Size unavailable'}</p>
                     </div>
                   </div>
-                  <a
-                    href={api.getDownloadUrl(file.id)}
-                    download
+                  <button
+                    type="button"
+                    onClick={() => void handleFileDownload(file)}
+                    disabled={downloadingFileId === file.id}
                     aria-label={`Download ${file.file_name || file.name}`}
-                    className="p-2 text-slate-400 hover:text-black"
+                    className="p-2 text-slate-400 hover:text-black disabled:opacity-50"
                   >
                     <Download size={15} />
-                  </a>
+                  </button>
                 </div>
               ))}
             </div>

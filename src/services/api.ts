@@ -445,6 +445,36 @@ class ApiService {
     return `${this.baseUrl}/files/${fileId}/download`;
   }
 
+  async downloadFile(fileId: number | string): Promise<Blob> {
+    const endpoint = `/files/${fileId}/download`;
+    const token = this.getToken();
+    try {
+      const response = await fetch(this.getDownloadUrl(fileId), {
+        headers: {
+          Accept: 'application/octet-stream',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      if (response.status === 401 && token) {
+        this.clearToken();
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      }
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        const errorMessage = data?.message
+          || (data?.errors ? Object.values(data.errors).flat().join(', ') : 'An unexpected error occurred');
+        throw new Error(errorMessage);
+      }
+
+      return await response.blob();
+    } catch (error: unknown) {
+      console.error(`API Error on [GET] ${endpoint}:`, error);
+      throw error;
+    }
+  }
+
   async deleteFile(fileId: number | string) {
     return this.request(`/files/${fileId}`, { method: 'DELETE' });
   }
