@@ -59,28 +59,30 @@ test('shows the four accessible project tabs while project data loads', () => {
 });
 
 test('does not display a fabricated team role when the API omits one', () => {
-  const markup = renderToStaticMarkup(
-    createElement(projectOverviewTab.ProjectOverviewTab, {
-      project: {
-        id: 12,
-        name: 'Alpha',
-        status: 'In Progress',
-        priority: 'High',
-      },
-      teams: [{
-        id: 4,
-        name: 'Research',
-        members: [{
-          id: 9,
-          name: 'Amina Hassan',
-          role_in_team: '',
-          is_leader: false,
+  let markup = '';
+  assert.doesNotThrow(() => {
+    markup = renderToStaticMarkup(
+      createElement(projectOverviewTab.ProjectOverviewTab, {
+        project: {
+          id: 12,
+          name: 'Alpha',
+          status: 'In Progress',
+          priority: 'High',
+        },
+        teams: [{
+          id: 4,
+          name: 'Research',
+          members: [{
+            id: 9,
+            name: 'Amina Hassan',
+            is_leader: false,
+          }],
         }],
-      }],
-      teamsError: null,
-      dateError: null,
-    }),
-  );
+        teamsError: null,
+        dateError: null,
+      }),
+    );
+  });
 
   assert.match(markup, /Amina Hassan/);
   assert.doesNotMatch(markup, /<span[^>]*>Member<\/span>/);

@@ -19,7 +19,7 @@ function getMembers(teams: Team[]): Array<{ id: number | string; name: string; r
         members.set(id, {
           id,
           name: member.name,
-          role: member.role_in_team.trim() || null,
+          role: typeof member.role_in_team === 'string' ? member.role_in_team.trim() || null : null,
           avatar: member.avatar_url,
         });
       }
