@@ -10,11 +10,12 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './components/ui/Toast';
 import { AppLayout } from './components/layout/AppLayout';
-import { APP_ROUTES } from './appRouteModel';
+import { APP_ROUTES, PROJECT_DETAILS_ROUTE } from './appRouteModel';
 
 const LoginPage         = lazy(() => import('./pages/auth/LoginPage'));
 const DashboardPage     = lazy(() => import('./pages/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const ProjectsListPage  = lazy(() => import('./pages/projects/ProjectsListPage').then(m => ({ default: m.ProjectsListPage })));
+const ProjectDetailsPage = lazy(() => import('./pages/projects/ProjectDetailsPage').then(m => ({ default: m.ProjectDetailsPage })));
 const KanbanPage        = lazy(() => import('./pages/tasks/KanbanPage').then(m => ({ default: m.KanbanPage })));
 const MeetingsPage      = lazy(() => import('./pages/meetings/MeetingsPage').then(m => ({ default: m.MeetingsPage })));
 const ProjectChatPage   = lazy(() => import('./pages/chat/ProjectChatPage').then(m => ({ default: m.ProjectChatPage })));
@@ -59,6 +60,7 @@ function AppRoutes() {
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route path={APP_ROUTES.dashboard} element={<DashboardPage />} />
           <Route path={APP_ROUTES.projects} element={<ProjectsListPage />} />
+          <Route path={PROJECT_DETAILS_ROUTE} element={<ProjectDetailsPage />} />
           <Route path={APP_ROUTES.tasks} element={<KanbanPage />} />
           <Route path={APP_ROUTES.meetings} element={<MeetingsPage />} />
           <Route path={APP_ROUTES.chat} element={<ProjectChatPage />} />

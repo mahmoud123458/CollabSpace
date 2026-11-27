@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 
 let vite;
 let model;
+let routeModel;
 let projectsPageSource;
 let dashboardPageSource;
 let aiChatPageSource;
@@ -15,6 +16,7 @@ before(async () => {
     appType: 'custom',
   });
   model = await vite.ssrLoadModule('/src/pages/projects/projectListModel.ts');
+  routeModel = await vite.ssrLoadModule('/src/appRouteModel.ts');
   projectsPageSource = await readFile(new URL('../src/pages/projects/ProjectsListPage.tsx', import.meta.url), 'utf8');
   dashboardPageSource = await readFile(new URL('../src/pages/dashboard/DashboardPage.tsx', import.meta.url), 'utf8');
   aiChatPageSource = await readFile(new URL('../src/pages/chat/AIChatPage.tsx', import.meta.url), 'utf8');
@@ -115,12 +117,14 @@ test('dashboard loads details for the selected team', () => {
   assert.match(dashboardPageSource, /getDashboardTeamDetails/);
 });
 
-test('keeps project list dates and filters without linking rows to removed detail routes', () => {
+test('links each project title to its project workspace', () => {
   for (const column of ['Project Name', 'Start Date', 'Deadline', 'Status', 'Files', 'Teams', 'Priority']) {
     assert.ok(projectsPageSource.includes(column), `project list should retain the ${column} column`);
   }
   assert.match(projectsPageSource, /Filter projects by status/);
   assert.match(projectsPageSource, /Sort projects/);
   assert.doesNotMatch(projectsPageSource, /All Teams|Filter projects by team/);
-  assert.doesNotMatch(projectsPageSource, /navigate\(`\/projects\/\$\{p\.id\}`\)/);
+  assert.equal(typeof routeModel.buildProjectDetailsPath, 'function');
+  assert.equal(routeModel.buildProjectDetailsPath('alpha-7'), '/projects/alpha-7');
+  assert.match(projectsPageSource, /to=\{buildProjectDetailsPath\(p\.id\)\}/);
 });

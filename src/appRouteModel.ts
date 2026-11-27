@@ -11,6 +11,12 @@ export const APP_ROUTES = {
   profileSettings: '/profile/settings',
 } as const;
 
+export const PROJECT_DETAILS_ROUTE = '/projects/:id';
+
+export function buildProjectDetailsPath(projectId: number | string): string {
+  return `/projects/${projectId}`;
+}
+
 export const PRIMARY_NAVIGATION = [
   { to: APP_ROUTES.dashboard, label: 'Dashboard' },
   { to: APP_ROUTES.projects, label: 'Projects' },

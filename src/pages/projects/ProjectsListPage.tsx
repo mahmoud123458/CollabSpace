@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { buildProjectDetailsPath } from '../../appRouteModel';
 import {
   Search,
   Plus,
@@ -181,7 +182,12 @@ export const ProjectsListPage: React.FC = () => {
                     className="transition-colors hover:bg-blue-50/40"
                   >
                     <td className="max-w-xs truncate px-5 py-4 font-semibold text-slate-900">
-                      {p.title || p.name}
+                      <Link
+                        to={buildProjectDetailsPath(p.id)}
+                        className="rounded-sm hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      >
+                        {p.title || p.name}
+                      </Link>
                     </td>
                     <td className="whitespace-nowrap px-4 py-4 text-slate-600">
                       {p.start_date || '—'}

@@ -71,6 +71,16 @@ test('exposes only the reference navigation and retained protected routes', () =
   );
 });
 
+test('exposes project detail paths and protects project workspace routes', () => {
+  assert.equal(routeModel.PROJECT_DETAILS_ROUTE, '/projects/:id');
+  assert.equal(routeModel.buildProjectDetailsPath(42), '/projects/42');
+
+  const protectedRoutes = appSource.match(
+    /<Route element=\{<RequireAuth><AppLayout \/><\/RequireAuth>\}>[\s\S]*?<\/Route>/,
+  )?.[0] ?? '';
+  assert.match(protectedRoutes, /<Route path=\{PROJECT_DETAILS_ROUTE\} element=\{<ProjectDetailsPage \/>} \/>/);
+});
+
 test('keeps project chat and Ask AI on separate protected routes', () => {
   assert.match(appSource, /<Route element=\{<RequireAuth><AppLayout \/><\/RequireAuth>\}>/);
   assert.match(appSource, /<Route path=\{APP_ROUTES\.chat\} element=\{<ProjectChatPage \/>} \/>/);

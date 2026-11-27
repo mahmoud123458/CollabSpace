@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
-import { ChevronRight, CheckCircle2, Download, FileText } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
 import { api } from '../../services/api';
-import type { Project, ProjectFile, Task, Team } from '../../types';
-import { useToast } from '../../components/ui/Toast';
-import { mergeProjectDates, responseList } from './projectDetailsModel';
-import { downloadFile } from '../../utils/fileDownload';
+import type { Project, Team } from '../../types';
+import { APP_ROUTES } from '../../appRouteModel';
+import { responseList, mergeProjectDates } from './projectDetailsModel';
+import { getProjectProgress, PROJECT_WORKSPACE_TABS, ProjectWorkspaceTab } from './projectWorkspaceModel';
+import { ProjectOverviewTab } from './ProjectOverviewTab';
 
 function requestError(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
@@ -13,19 +14,22 @@ function requestError(reason: unknown, fallback: string): string {
 
 export const ProjectDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { toast } = useToast();
   const [project, setProject] = useState<Project | null>(null);
-  const [tasks, setTasks] = useState<Task[] | null>(null);
   const [teams, setTeams] = useState<Team[] | null>(null);
-  const [files, setFiles] = useState<ProjectFile[] | null>(null);
+  const [projectError, setProjectError] = useState<string | null>(null);
+  const [teamsError, setTeamsError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadErrors, setLoadErrors] = useState<string[]>([]);
-  const [downloadingFileId, setDownloadingFileId] = useState<number | string | null>(null);
+  const [activeTab, setActiveTab] = useState<ProjectWorkspaceTab>('overview');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     let active = true;
     if (!id) {
-      setLoadErrors(['Project ID is unavailable.']);
+      setProject(null);
+      setProjectError('Project ID is unavailable.');
+      setTeams(null);
+      setTeamsError(null);
       setLoading(false);
       return () => {
         active = false;
@@ -34,27 +38,23 @@ export const ProjectDetailsPage: React.FC = () => {
 
     setLoading(true);
     setProject(null);
-    setTasks(null);
+    setProjectError(null);
     setTeams(null);
-    setFiles(null);
-    setLoadErrors([]);
+    setTeamsError(null);
+    setDateError(null);
+    setActiveTab('overview');
 
     const loadProjectData = async () => {
-      const results = await Promise.allSettled([
+      const [projectResult, teamResult] = await Promise.allSettled([
         api.getProjectOverview(id),
-        api.getTasks({ project_id: id, per_page: 50 }),
         api.getProjectTeams(id),
-        api.getFiles({ project_id: id, per_page: 50 }),
       ]);
       if (!active) return;
-
-      const [projectResult, taskResult, teamResult, fileResult] = results;
-      const errors: string[] = [];
 
       if (projectResult.status === 'fulfilled') {
         const data = projectResult.value?.data;
         const projectData = data?.project ?? data;
-        if (projectData && typeof projectData === 'object' && projectData.id != null) {
+        if (projectData && typeof projectData === 'object' && String(projectData.id) === String(id)) {
           setProject(projectData);
           if (!projectData.start_date || !projectData.deadline) {
             void api.getProjects({ per_page: 50 }).then(response => {
@@ -62,56 +62,30 @@ export const ProjectDetailsPage: React.FC = () => {
               const projects = responseList<Project>(response?.data);
               const projectFromList = projects?.find(item => String(item.id) === String(id));
               if (projectFromList) {
-                setProject(current => current
-                  ? mergeProjectDates(current, projectFromList)
-                  : current);
+                setProject(current => current ? mergeProjectDates(current, projectFromList) : current);
               } else {
-                setLoadErrors(current => [...current, 'Project dates are unavailable from the project list.']);
+                setDateError('Project dates are unavailable from the project list.');
               }
             }).catch(reason => {
               if (!active) return;
-              setLoadErrors(current => [
-                ...current,
-                `Project dates are unavailable: ${requestError(reason, 'Failed to load project dates.')}`,
-              ]);
+              setDateError(`Project dates are unavailable: ${requestError(reason, 'Failed to load project dates.')}`);
             });
           }
         } else {
-          errors.push('Project details are unavailable.');
+          setProjectError('Project details are unavailable.');
         }
       } else {
-        errors.push(requestError(projectResult.reason, 'Failed to load project details.'));
-      }
-
-      if (taskResult.status === 'fulfilled') {
-        const taskList = responseList<Task>(taskResult.value?.data);
-        setTasks(taskList);
-        if (taskList === null) errors.push('Project tasks are unavailable.');
-      } else {
-        setTasks(null);
-        errors.push(requestError(taskResult.reason, 'Failed to load project tasks.'));
+        setProjectError(requestError(projectResult.reason, 'Failed to load project details.'));
       }
 
       if (teamResult.status === 'fulfilled') {
         const teamList = responseList<Team>(teamResult.value?.data);
         setTeams(teamList);
-        if (teamList === null) errors.push('Project teams are unavailable.');
+        if (teamList === null) setTeamsError('Project teams are unavailable.');
       } else {
         setTeams(null);
-        errors.push(requestError(teamResult.reason, 'Failed to load project teams.'));
+        setTeamsError(requestError(teamResult.reason, 'Failed to load project teams.'));
       }
-
-      if (fileResult.status === 'fulfilled') {
-        const fileList = responseList<ProjectFile>(fileResult.value?.data);
-        setFiles(fileList);
-        if (fileList === null) errors.push('Project files are unavailable.');
-      } else {
-        setFiles(null);
-        errors.push(requestError(fileResult.reason, 'Failed to load project files.'));
-      }
-
-      setLoadErrors(errors);
-      errors.forEach(message => toast(message, 'error'));
       setLoading(false);
     };
 
@@ -119,207 +93,113 @@ export const ProjectDetailsPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [id, toast]);
+  }, [id]);
 
-  const handleFileDownload = async (file: ProjectFile) => {
-    setDownloadingFileId(file.id);
-    try {
-      await downloadFile(file.id, file.file_name || file.name || 'download');
-    } catch (error: unknown) {
-      toast(requestError(error, 'Failed to download file.'), 'error');
-    } finally {
-      setDownloadingFileId(null);
-    }
+  const currentProject = project && String(project.id) === String(id) ? project : null;
+  const currentTeams = currentProject ? teams : null;
+  const currentProjectError = currentProject ? null : projectError;
+  const pageLoading = loading || (!currentProject && !currentProjectError);
+  const projectName = currentProject?.title || currentProject?.name || 'Project details';
+  const progress = currentProject ? getProjectProgress(currentProject) : null;
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = index;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % PROJECT_WORKSPACE_TABS.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + PROJECT_WORKSPACE_TABS.length) % PROJECT_WORKSPACE_TABS.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = PROJECT_WORKSPACE_TABS.length - 1;
+    else return;
+    event.preventDefault();
+    const nextTab = PROJECT_WORKSPACE_TABS[nextIndex];
+    setActiveTab(nextTab.id);
+    tabRefs.current[nextIndex]?.focus();
   };
 
-  const taskStats = project?.tasks_statistics;
-  const totalTasks = taskStats?.total ?? project?.tasks_total ?? null;
-  const completedTasks = taskStats?.completed ?? project?.tasks_completed ?? null;
-  const activeTasks = taskStats?.in_progress ?? null;
-  const rawProgress = project?.progress_percentage ?? project?.progress ?? (
-    totalTasks !== null && totalTasks > 0 && completedTasks !== null
-      ? (completedTasks / totalTasks) * 100
-      : null
-  );
-  const progress = rawProgress === null ? null : Math.max(0, Math.min(100, rawProgress));
-  const projectName = project?.title || project?.name || 'Project details';
-
-  if (loading) {
-    return <div className="p-8 text-center text-sm text-slate-500">Loading project details...</div>;
-  }
-
-  if (!project) {
-    return (
-      <div className="space-y-4">
-        <NavLink to="/projects" className="text-sm text-brand-600 hover:underline">Back to projects</NavLink>
-        <p role="alert" className="p-8 text-center text-sm text-rose-600">
-          {loadErrors[0] || 'Project details are unavailable.'}
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6 pb-12 font-sans">
+    <div className="space-y-5 pb-12 font-sans">
       <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <NavLink to="/projects" className="hover:text-black">Projects</NavLink>
+        <Link to={APP_ROUTES.projects} className="hover:text-black">Projects</Link>
         <ChevronRight size={13} className="text-slate-400" />
-        <span className="text-slate-900 font-semibold">{projectName}</span>
+        <span className="font-semibold text-slate-900">{projectName}</span>
       </div>
-
-      {loadErrors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-          {loadErrors.join(' ')}
-        </div>
-      )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{projectName}</h1>
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-            {project.status || '—'}
-          </span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-600">
-            {project.priority || '—'}
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            {progress === null ? currentProject?.status || 'Project' : `${Math.round(progress)}% Completed`}
           </span>
         </div>
-        <div className="grid w-full grid-cols-2 gap-3 text-xs sm:w-auto">
-          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start date</span>
-            <span className="mt-1 block font-medium text-slate-700">{project.start_date || '—'}</span>
+        <div className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 sm:w-64">
+          <div className="text-xs font-medium text-slate-700">Due Date</div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-blue-600" style={{ width: `${progress ?? 0}%` }} />
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Deadline</span>
-            <span className="mt-1 block font-medium text-slate-700">{project.deadline || '—'}</span>
+          <div className="mt-1 flex justify-between gap-3 text-[10px] text-slate-500">
+            <span>Start Date: {currentProject?.start_date || '—'}</span>
+            <span>Deadline: {currentProject?.deadline || '—'}</span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="font-bold text-sm text-slate-900 mb-4">Project Progress</h2>
-          <div className="flex items-center gap-4">
-            {progress === null ? (
-              <span className="text-3xl font-black text-slate-500">—</span>
-            ) : (
-              <>
-                <span className="text-3xl font-black text-slate-900">{Math.round(progress)}%</span>
-                <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-[#0062FF]" style={{ width: `${progress}%` }} />
-                </div>
-              </>
-            )}
-          </div>
-          <div className="grid grid-cols-3 gap-3 mt-6 border-t border-slate-100 pt-5">
-            <Metric label="Total tasks" value={totalTasks} />
-            <Metric label="Completed" value={completedTasks} />
-            <Metric label="In progress" value={activeTasks} />
-          </div>
-        </section>
+      <div role="tablist" aria-label="Project sections" className="flex gap-2 overflow-x-auto border-b border-slate-200">
+        {PROJECT_WORKSPACE_TABS.map((tab, index) => (
+          <button
+            key={tab.id}
+            ref={element => { tabRefs.current[index] = element; }}
+            id={`project-tab-${tab.id}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            aria-controls={`project-panel-${tab.id}`}
+            tabIndex={activeTab === tab.id ? 0 : -1}
+            onClick={() => setActiveTab(tab.id)}
+            onKeyDown={event => handleTabKeyDown(event, index)}
+            className={`shrink-0 border-b-2 px-4 py-3 text-sm font-medium transition ${
+              activeTab === tab.id
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="font-bold text-sm text-slate-900 mb-4">Project Tasks</h2>
-          {tasks === null ? (
-            <p className="text-sm text-slate-500">Tasks are unavailable.</p>
-          ) : tasks.length ? (
-            <div className="space-y-3">
-              {tasks.slice(0, 6).map(task => (
-                <div key={task.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 truncate">{task.title || task.name}</p>
-                    <p className="text-[11px] text-slate-400 mt-1">{task.assignee?.name || 'Unassigned'}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-[11px] font-semibold text-slate-600">{task.status_label || task.status}</p>
-                    <p className="text-[10px] text-slate-400">{task.due_date || '—'}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500">No tasks for this project.</p>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-sm text-slate-900">Project Files</h2>
-            <NavLink to="/profile?tab=files" className="text-[11px] font-semibold text-slate-500 hover:text-black">
-              View All
-            </NavLink>
-          </div>
-          {files === null ? (
-            <p className="text-sm text-slate-500">Files are unavailable.</p>
-          ) : files.length ? (
-            <div className="space-y-3">
-              {files.slice(0, 6).map(file => (
-                <div key={file.id} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileText size={16} className="text-slate-500 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">{file.file_name || file.name}</p>
-                      <p className="text-[10px] text-slate-400">{file.file_size_formatted || 'Size unavailable'}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleFileDownload(file)}
-                    disabled={downloadingFileId === file.id}
-                    aria-label={`Download ${file.file_name || file.name}`}
-                    className="p-2 text-slate-400 hover:text-black disabled:opacity-50"
-                  >
-                    <Download size={15} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500">No files for this project.</p>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="font-bold text-sm text-slate-900 mb-4">Project Teams</h2>
-          {teams === null ? (
-            <p className="text-sm text-slate-500">Teams are unavailable.</p>
-          ) : teams.length ? (
+      {PROJECT_WORKSPACE_TABS.map(tab => (
+        <section
+          key={tab.id}
+          id={`project-panel-${tab.id}`}
+          role="tabpanel"
+          aria-labelledby={`project-tab-${tab.id}`}
+          tabIndex={0}
+          hidden={activeTab !== tab.id}
+        >
+          {activeTab === tab.id && (pageLoading ? (
+            <p role="status" className="py-8 text-center text-sm text-slate-500">Loading project details...</p>
+          ) : currentProjectError ? (
             <div className="space-y-4">
-              {teams.map(team => (
-                <div key={team.id} className="border-b border-slate-100 pb-4 last:border-0">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-xs font-bold text-slate-900">{team.name}</h3>
-                    <span className="text-[10px] text-slate-500">
-                      {team.members_count ?? team.members?.length ?? '—'} members
-                    </span>
-                  </div>
-                  {team.members?.length ? (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {team.members.slice(0, 6).map(member => (
-                        <span key={member.id} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] text-slate-600">
-                          {member.name}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-[10px] text-slate-400">No team member details available.</p>
-                  )}
-                </div>
-              ))}
+              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                {currentProjectError}
+              </p>
+              <Link to={APP_ROUTES.projects} className="text-sm font-semibold text-blue-600 hover:underline">
+                Back to projects
+              </Link>
             </div>
+          ) : currentProject && tab.id === 'overview' ? (
+            <ProjectOverviewTab
+              project={currentProject}
+              teams={currentTeams}
+              teamsError={currentProject ? teamsError : null}
+              dateError={dateError}
+            />
           ) : (
-            <p className="text-sm text-slate-500">No teams assigned to this project.</p>
-          )}
+            <p className="py-8 text-center text-sm text-slate-500">
+              {tab.id === 'tasks' ? 'Project tasks will appear here.' : tab.id === 'teams' ? 'Project teams will appear here.' : 'Project files will appear here.'}
+            </p>
+          ))}
         </section>
-      </div>
+      ))}
     </div>
   );
 };
-
-const Metric: React.FC<{ label: string; value: number | null }> = ({ label, value }) => (
-  <div className="text-center">
-    <span className="block text-lg font-extrabold text-slate-900">{value ?? '—'}</span>
-    <span className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 justify-center">
-      <CheckCircle2 className="w-3 h-3" /> {label}
-    </span>
-  </div>
-);
