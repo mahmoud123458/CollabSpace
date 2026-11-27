@@ -242,3 +242,17 @@ test('renders the reports dashboard layout and detailed export form while loadin
   assert.match(markup, /aria-label="Report start date"/);
   assert.match(markup, /aria-label="Report end date"/);
 });
+
+test('keeps report cards, controls, and team chart within narrow viewports', () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      toast.ToastProvider,
+      null,
+      React.createElement(reportsPage.ReportsPage),
+    ),
+  );
+
+  assert.match(markup, /grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3/);
+  assert.match(markup, /aria-label="Team chart scroll area" class="min-w-0 max-w-full overflow-x-auto"/);
+  assert.match(markup, /class="max-w-full[^"]*sm:max-w-40/);
+});

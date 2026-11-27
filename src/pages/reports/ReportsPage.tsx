@@ -172,15 +172,15 @@ export const ReportsPage: React.FC = () => {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1320px] space-y-5 pb-12 font-sans">
+    <main className="mx-auto min-w-0 w-full max-w-[1320px] space-y-4 pb-10 font-sans sm:space-y-5 sm:pb-12">
       {loading && <p role="status" className="text-sm text-slate-500">Loading reports...</p>}
       {loadErrors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+        <div role="alert" className="break-words rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           Some reports could not be loaded: {loadErrors.join(' ')}
         </div>
       )}
 
-      <section aria-label="Report summary" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section aria-label="Report summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
         {[
           {
             label: 'Task Completion Rate',
@@ -198,8 +198,8 @@ export const ReportsPage: React.FC = () => {
             detail: `${teamDetails.length} teams reported`,
           },
         ].map(metric => (
-          <article key={metric.label} className="min-h-32 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="text-lg font-medium text-slate-700">{metric.label}</h2>
+          <article key={metric.label} className="min-w-0 min-h-32 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
+            <h2 className="text-base font-medium text-slate-700 sm:text-lg">{metric.label}</h2>
             <p className="mt-2 text-4xl font-semibold tracking-tight text-slate-900">
               {metric.value === null ? '—' : `${Math.round(metric.value)}%`}
             </p>
@@ -208,14 +208,14 @@ export const ReportsPage: React.FC = () => {
         ))}
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+      <section className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
+        <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
           <h2 className="text-lg font-medium text-slate-800">Task Delivery Overview</h2>
           {taskReport ? (
             <div
               role="img"
               aria-label="Task status counts for completed, in progress, and overdue tasks"
-              className="mt-5 flex h-48 items-end justify-around border-b border-l border-slate-100 px-4 pb-0 pt-3"
+              className="mt-5 flex h-48 min-w-0 items-end justify-around border-b border-l border-slate-100 px-2 pb-0 pt-3 sm:px-4"
             >
               {taskBreakdown.map(item => (
                 <div key={item.label} className="flex h-full w-16 flex-col items-center justify-end gap-2">
@@ -233,7 +233,7 @@ export const ReportsPage: React.FC = () => {
           )}
         </article>
 
-        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+        <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-medium text-slate-800">Projects Progress</h2>
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -242,7 +242,7 @@ export const ReportsPage: React.FC = () => {
                 aria-label="Filter project chart"
                 value={selectedProjectChartId}
                 onChange={event => setSelectedProjectChartId(event.target.value)}
-                className="max-w-40 rounded-lg border border-slate-200 bg-white px-2 py-1.5"
+                className="max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 sm:max-w-40"
               >
                 <option value="all">All Projects</option>
                 {projectProgress.map(project => (
@@ -257,7 +257,7 @@ export const ReportsPage: React.FC = () => {
                 role="img"
                 aria-label="Project progress chart"
                 viewBox="0 0 520 170"
-                className="mt-4 h-44 w-full"
+                className="mt-4 h-44 w-full min-w-0"
                 preserveAspectRatio="none"
               >
                 <defs>
@@ -275,7 +275,7 @@ export const ReportsPage: React.FC = () => {
                   <circle key={point.label} cx={point.x} cy={point.y} r="3" fill="#16a34a" />
                 ))}
               </svg>
-              <div className="mt-2 flex gap-3 overflow-x-auto">
+              <div className="mt-2 flex min-w-0 gap-3 overflow-x-auto">
                 {progressPoints.map(point => (
                   <span key={point.label} title={point.label} className="min-w-0 flex-1 truncate text-center text-[10px] text-slate-500">
                     {point.label}
@@ -289,34 +289,40 @@ export const ReportsPage: React.FC = () => {
         </article>
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+      <section className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
+        <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
           <h2 className="text-lg font-medium text-slate-800">Team Task Delivery</h2>
-          {teamBreakdown.length ? (
-            <div
-              role="img"
-              aria-label="Completed tasks by team"
-              className="mt-5 flex h-48 items-end justify-around overflow-x-auto border-b border-l border-slate-100 px-4"
-            >
-              {teamBreakdown.map((team, index) => (
-                <div key={team.id ?? `${team.name ?? 'team'}-${index}`} className="flex h-full min-w-16 flex-col items-center justify-end gap-2">
-                  <span className="text-xs text-slate-500">{team.completed_tasks ?? '—'}</span>
-                  <div
-                    className="w-8 rounded-t-md bg-blue-600"
-                    style={{ height: team.completed_tasks == null ? '0%' : `${(team.completed_tasks / teamMax) * 78}%` }}
-                  />
-                  <span className="mb-2 max-w-20 truncate text-center text-[10px] text-slate-500" title={team.name}>
-                    {team.name || 'Team'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p role="status" className="py-16 text-center text-sm text-slate-500">No team delivery data available.</p>
-          )}
+          <div
+            role="region"
+            aria-label="Team chart scroll area"
+            className="min-w-0 max-w-full overflow-x-auto"
+          >
+            {teamBreakdown.length ? (
+              <div
+                role="img"
+                aria-label="Completed tasks by team"
+                className="mt-5 flex h-48 w-max min-w-full flex-nowrap items-end justify-start gap-3 border-b border-l border-slate-100 px-3 sm:justify-around sm:gap-0 sm:px-4"
+              >
+                {teamBreakdown.map((team, index) => (
+                  <div key={team.id ?? `${team.name ?? 'team'}-${index}`} className="flex h-full min-w-16 shrink-0 flex-col items-center justify-end gap-2">
+                    <span className="text-xs text-slate-500">{team.completed_tasks ?? '—'}</span>
+                    <div
+                      className="w-8 rounded-t-md bg-blue-600"
+                      style={{ height: team.completed_tasks == null ? '0%' : `${(team.completed_tasks / teamMax) * 78}%` }}
+                    />
+                    <span className="mb-2 max-w-20 truncate text-center text-[10px] text-slate-500" title={team.name}>
+                      {team.name || 'Team'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p role="status" className="py-16 text-center text-sm text-slate-500">No team delivery data available.</p>
+            )}
+          </div>
         </article>
 
-        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+        <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
             <h2 className="text-lg font-medium text-slate-800">Generate a detailed report</h2>
             <Sparkles size={20} className="text-blue-600" aria-hidden="true" />
@@ -347,7 +353,7 @@ export const ReportsPage: React.FC = () => {
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5">
+              <label className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5">
                 <input
                   type="date"
                   aria-label="Report start date"
@@ -356,7 +362,7 @@ export const ReportsPage: React.FC = () => {
                   className="min-w-0 w-full bg-transparent text-sm text-slate-600 outline-none"
                 />
               </label>
-              <label className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5">
+              <label className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5">
                 <input
                   type="date"
                   aria-label="Report end date"
