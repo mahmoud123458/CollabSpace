@@ -8,6 +8,7 @@ import { createServer } from 'vite';
 
 let vite;
 let projectDetailsPage;
+let projectOverviewTab;
 let toast;
 
 before(async () => {
@@ -15,8 +16,9 @@ before(async () => {
     server: { middlewareMode: true, ws: false },
     appType: 'custom',
   });
-  [projectDetailsPage, toast] = await Promise.all([
+  [projectDetailsPage, projectOverviewTab, toast] = await Promise.all([
     vite.ssrLoadModule('/src/pages/projects/ProjectDetailsPage.tsx'),
+    vite.ssrLoadModule('/src/pages/projects/ProjectOverviewTab.tsx'),
     vite.ssrLoadModule('/src/components/ui/Toast.tsx'),
   ]);
 });
@@ -54,4 +56,32 @@ test('shows the four accessible project tabs while project data loads', () => {
     assert.match(markup, new RegExp(`id="project-panel-${tab}"`));
   }
   assert.match(markup, /aria-selected="true"/);
+});
+
+test('does not display a fabricated team role when the API omits one', () => {
+  const markup = renderToStaticMarkup(
+    createElement(projectOverviewTab.ProjectOverviewTab, {
+      project: {
+        id: 12,
+        name: 'Alpha',
+        status: 'In Progress',
+        priority: 'High',
+      },
+      teams: [{
+        id: 4,
+        name: 'Research',
+        members: [{
+          id: 9,
+          name: 'Amina Hassan',
+          role_in_team: '',
+          is_leader: false,
+        }],
+      }],
+      teamsError: null,
+      dateError: null,
+    }),
+  );
+
+  assert.match(markup, /Amina Hassan/);
+  assert.doesNotMatch(markup, /<span[^>]*>Member<\/span>/);
 });

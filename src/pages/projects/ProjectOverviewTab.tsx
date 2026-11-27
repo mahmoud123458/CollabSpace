@@ -10,8 +10,8 @@ interface ProjectOverviewTabProps {
   dateError: string | null;
 }
 
-function getMembers(teams: Team[]): Array<{ id: number | string; name: string; role: string; avatar?: string | null }> {
-  const members = new Map<number | string, { id: number | string; name: string; role: string; avatar?: string | null }>();
+function getMembers(teams: Team[]): Array<{ id: number | string; name: string; role: string | null; avatar?: string | null }> {
+  const members = new Map<number | string, { id: number | string; name: string; role: string | null; avatar?: string | null }>();
   teams.forEach(team => {
     team.members?.forEach(member => {
       const id = member.user_id ?? member.id;
@@ -19,7 +19,7 @@ function getMembers(teams: Team[]): Array<{ id: number | string; name: string; r
         members.set(id, {
           id,
           name: member.name,
-          role: member.role_in_team,
+          role: member.role_in_team.trim() || null,
           avatar: member.avatar_url,
         });
       }
@@ -119,7 +119,7 @@ export const ProjectOverviewTab: React.FC<ProjectOverviewTabProps> = ({
                     </span>
                   )}
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{member.name}</span>
-                  <span className="max-w-24 truncate text-xs text-slate-500">{member.role || 'Member'}</span>
+                  {member.role && <span className="max-w-24 truncate text-xs text-slate-500">{member.role}</span>}
                 </li>
               ))}
             </ul>
