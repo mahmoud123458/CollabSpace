@@ -128,3 +128,9 @@ test('links each project title to its project workspace', () => {
   assert.equal(routeModel.buildProjectDetailsPath('alpha-7'), '/projects/alpha-7');
   assert.match(projectsPageSource, /to=\{buildProjectDetailsPath\(p\.id\)\}/);
 });
+
+test('makes the full project row navigate to that project workspace', () => {
+  const projectRow = projectsPageSource.match(/key=\{p\.id\}[\s\S]{0,250}onClick=\{event => \{[\s\S]{0,250}navigate\(buildProjectDetailsPath\(p\.id\)\)/)?.[0] ?? '';
+
+  assert.notEqual(projectRow, '');
+});

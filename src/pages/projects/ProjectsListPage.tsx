@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { buildProjectDetailsPath } from '../../appRouteModel';
 import {
   Search,
@@ -15,6 +15,7 @@ import { filterAndSortProjects } from './projectListModel';
 
 export const ProjectsListPage: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { toast } = useToast();
 
   const [projects, setProjects] = useState<Project[]>([]);
@@ -179,7 +180,11 @@ export const ProjectsListPage: React.FC = () => {
                 return (
                   <tr
                     key={p.id}
-                    className="transition-colors hover:bg-blue-50/40"
+                    onClick={event => {
+                      if (event.target instanceof Element && event.target.closest('a')) return;
+                      navigate(buildProjectDetailsPath(p.id));
+                    }}
+                    className="cursor-pointer transition-colors hover:bg-blue-50/40"
                   >
                     <td className="max-w-xs truncate px-5 py-4 font-semibold text-slate-900">
                       <Link
