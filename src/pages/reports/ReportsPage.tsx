@@ -1,22 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
-  BarChart3,
-  CheckCircle2,
-  Award,
-  Users,
-  FolderKanban,
-  Zap,
+  Download,
+  Sparkles,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../../components/ui/Toast';
 import {
-  getReportScore,
+  averageReportedPercentage,
+  buildDetailedReportCsv,
   normalizeProjectReports,
   normalizePersonalReport,
   normalizeTaskReport,
   normalizeTeamReport,
+  type DetailedReportType,
 } from './reportModel';
 import type { PersonalReport, ProjectReports, TaskReport, TeamReport } from './reportModel';
+import type { DashboardData } from '../../types';
 
 function requestError(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
@@ -24,13 +23,18 @@ function requestError(reason: unknown, fallback: string): string {
 
 export const ReportsPage: React.FC = () => {
   const { error } = useToast();
-  const [activeTab, setActiveTab] = useState<'personal' | 'projects' | 'tasks' | 'teams'>('personal');
   const [personalReport, setPersonalReport] = useState<PersonalReport | null>(null);
   const [projectReport, setProjectReport] = useState<ProjectReports | null>(null);
   const [taskReport, setTaskReport] = useState<TaskReport | null>(null);
   const [teamReport, setTeamReport] = useState<TeamReport | null>(null);
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const [reportType, setReportType] = useState<DetailedReportType | ''>('');
+  const [reportNote, setReportNote] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [selectedProjectChartId, setSelectedProjectChartId] = useState('all');
 
   useEffect(() => {
     let active = true;
@@ -41,11 +45,12 @@ export const ReportsPage: React.FC = () => {
         api.getProjectReports(),
         api.getTaskReports(),
         api.getTeamReports(),
+        api.getDashboard(),
       ]);
       if (!active) return;
 
       const errors: string[] = [];
-      const [personal, projects, tasks, teams] = results;
+      const [personal, projects, tasks, teams, dashboard] = results;
 
       if (personal.status === 'fulfilled' && personal.value?.data) {
         setPersonalReport(normalizePersonalReport(personal.value.data));
@@ -85,6 +90,15 @@ export const ReportsPage: React.FC = () => {
           : 'Team report data is unavailable.');
       }
 
+      if (dashboard.status === 'fulfilled' && dashboard.value?.data) {
+        setDashboardData(dashboard.value.data);
+      } else {
+        setDashboardData(null);
+        errors.push(dashboard.status === 'rejected'
+          ? requestError(dashboard.reason, 'Failed to load dashboard metrics.')
+          : 'Dashboard metrics are unavailable.');
+      }
+
       setLoadErrors(errors);
       if (errors.length) error(errors.join(' '));
       setLoading(false);
@@ -96,20 +110,69 @@ export const ReportsPage: React.FC = () => {
     };
   }, [error]);
 
-  const score = getReportScore(personalReport);
+  const projectProgress = projectReport?.projects ?? [];
+  const chartProjects = selectedProjectChartId === 'all'
+    ? projectProgress
+    : projectProgress.filter(project => String(project.id) === selectedProjectChartId);
+  const teamDetails = dashboardData?.teams?.items ?? [];
+  const taskCompletionRate = dashboardData?.overview?.tasks?.completion_rate ?? null;
+  const projectCompletionRate = averageReportedPercentage(projectProgress.map(project => project.progress));
+  const teamCompletionRate = averageReportedPercentage(teamDetails.map(team => team.completion_percentage));
+  const taskBreakdown = [
+    { label: 'Completed', value: taskReport?.completed ?? null, tone: 'bg-blue-600' },
+    { label: 'In progress', value: taskReport?.in_progress ?? null, tone: 'bg-sky-400' },
+    { label: 'Overdue', value: taskReport?.overdue ?? null, tone: 'bg-rose-400' },
+  ];
+  const taskMax = Math.max(1, ...taskBreakdown.map(item => item.value ?? 0));
+  const teamBreakdown = teamReport?.teams ?? [];
+  const teamMax = Math.max(1, ...teamBreakdown.map(team => team.completed_tasks ?? 0));
+  const progressPoints = chartProjects.flatMap((project, index) => {
+    if (project.progress === null) return [];
+    const count = chartProjects.filter(item => item.progress !== null).length;
+    const plottedIndex = chartProjects.slice(0, index).filter(item => item.progress !== null).length;
+    return [{
+      label: project.name || `Project ${project.id}`,
+      value: Math.max(0, Math.min(100, project.progress)),
+      x: count < 2 ? 260 : 18 + plottedIndex * (484 / (count - 1)),
+      y: 145 - Math.max(0, Math.min(100, project.progress)) * 1.25,
+    }];
+  });
+  const progressLine = progressPoints.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ');
+  const progressArea = progressPoints.length
+    ? `${progressLine} L ${progressPoints[progressPoints.length - 1].x} 150 L ${progressPoints[0].x} 150 Z`
+    : '';
+
+  const handleGenerateReport = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!reportType) {
+      error('Select a report type.');
+      return;
+    }
+    if (startDate && endDate && startDate > endDate) {
+      error('End date must be on or after the start date.');
+      return;
+    }
+
+    const csv = buildDetailedReportCsv(reportType, {
+      personalReport,
+      projectReport,
+      taskReport,
+      teamReport,
+    }, {
+      note: reportNote,
+      startDate,
+      endDate,
+    });
+    const fileUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const downloadLink = document.createElement('a');
+    downloadLink.href = fileUrl;
+    downloadLink.download = `collabspace-${reportType}-report.csv`;
+    downloadLink.click();
+    URL.revokeObjectURL(fileUrl);
+  };
 
   return (
-    <div className="space-y-5 pb-12 font-sans">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          <BarChart3 className="h-6 w-6 text-brand-600" aria-hidden="true" />
-          <span>Productivity & Velocity Reports</span>
-        </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Report data provided by your workspace
-        </p>
-      </div>
-
+    <main className="mx-auto w-full max-w-[1320px] space-y-5 pb-12 font-sans">
       {loading && <p role="status" className="text-sm text-slate-500">Loading reports...</p>}
       {loadErrors.length > 0 && (
         <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
@@ -117,176 +180,208 @@ export const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      <div role="group" className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 pb-2 dark:border-slate-800" aria-label="Report categories">
-        <button
-          type="button"
-          aria-pressed={activeTab === 'personal'}
-          onClick={() => setActiveTab('personal')}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-            activeTab === 'personal' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Award className="w-4 h-4" /> Personal Productivity
-        </button>
-        <button
-          type="button"
-          aria-pressed={activeTab === 'projects'}
-          onClick={() => setActiveTab('projects')}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-            activeTab === 'projects' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <FolderKanban className="w-4 h-4" /> Projects Health
-        </button>
-        <button
-          type="button"
-          aria-pressed={activeTab === 'tasks'}
-          onClick={() => setActiveTab('tasks')}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-            activeTab === 'tasks' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <CheckCircle2 className="w-4 h-4" /> Tasks & Delivery
-        </button>
-        <button
-          type="button"
-          aria-pressed={activeTab === 'teams'}
-          onClick={() => setActiveTab('teams')}
-          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
-            activeTab === 'teams' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Users className="w-4 h-4" /> Team Benchmarks
-        </button>
-      </div>
+      <section aria-label="Report summary" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {[
+          {
+            label: 'Task Completion Rate',
+            value: taskCompletionRate,
+            detail: taskReport?.completed == null ? 'Latest task report' : `${taskReport.completed} tasks completed`,
+          },
+          {
+            label: 'Projects Completion Rate',
+            value: projectCompletionRate,
+            detail: `${projectProgress.length} projects reported`,
+          },
+          {
+            label: 'Team Completion Rate',
+            value: teamCompletionRate,
+            detail: `${teamDetails.length} teams reported`,
+          },
+        ].map(metric => (
+          <article key={metric.label} className="min-h-32 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-medium text-slate-700">{metric.label}</h2>
+            <p className="mt-2 text-4xl font-semibold tracking-tight text-slate-900">
+              {metric.value === null ? '—' : `${Math.round(metric.value)}%`}
+            </p>
+            <p className="mt-2 text-xs text-slate-500">{metric.detail}</p>
+          </article>
+        ))}
+      </section>
 
-      {!loading && activeTab === 'personal' && (
-        <div className="space-y-6 animate-in fade-in">
-          <div className="flex flex-col justify-between gap-6 rounded-2xl bg-gradient-to-r from-brand-600 to-blue-500 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-white/80">
-                Personal Efficiency Score
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-black mt-1">
-                {score === null ? '—' : `${score}%`}
-              </h2>
-              <p className="mt-2 max-w-md text-xs text-white/80">
-                Score reported by the personal productivity endpoint.
-              </p>
-            </div>
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-white/30">
-              <Zap className="h-9 w-9 text-blue-100" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <span className="text-xs font-bold text-slate-400">Tasks Completed</span>
-              <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
-                {personalReport?.tasks_completed ?? '—'}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <span className="text-xs font-bold text-slate-400">On-Time Rate</span>
-              <p className="text-2xl font-black text-emerald-600 mt-1">
-                {personalReport?.on_time_percentage == null ? '—' : `${personalReport.on_time_percentage}%`}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <span className="text-xs font-bold text-slate-400">Meetings Attended</span>
-              <p className="text-2xl font-black text-brand-600 mt-1">
-                {personalReport?.meetings_attended ?? '—'}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {!loading && activeTab === 'projects' && (
-        <div className="space-y-4 animate-in fade-in">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-            <h3 className="font-extrabold text-base text-slate-900 dark:text-white mb-4">
-              Project Delivery Velocity & Deadlines
-            </h3>
-            {projectReport?.projects?.length ? (
-              <div className="space-y-4">
-                {projectReport.projects.map(project => {
-                  const rawProgress = project.progress;
-                  const progress = rawProgress == null ? null : Math.max(0, Math.min(100, rawProgress));
-                  return (
-                    <div key={project.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-white">{project.name || '—'}</h4>
-                        <span className="text-xs text-slate-400">
-                          {[project.status, project.priority ? `${project.priority} Priority` : null].filter(Boolean).join(' • ') || '—'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm font-extrabold text-brand-600">
-                          {rawProgress == null ? '—' : `${Math.round(rawProgress)}%`}
-                        </span>
-                        {progress !== null && (
-                          <div className="w-28 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                            <div className="h-full bg-brand-600 rounded-full" style={{ width: `${progress}%` }} />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="py-8 text-center text-sm text-slate-500">
-                {projectReport ? 'No project report data.' : 'Project report data is unavailable.'}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {!loading && activeTab === 'tasks' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-            <h3 className="font-extrabold text-base text-slate-900 dark:text-white mb-2">Delivery Summary</h3>
-            <div className="space-y-3 mt-4 text-xs font-semibold">
-              <div className="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                <span>Completed Tasks</span>
-                <span className="text-emerald-600 font-extrabold">{taskReport?.completed ?? '—'}</span>
-              </div>
-              <div className="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                <span>In Progress</span>
-                <span className="text-amber-600 font-extrabold">{taskReport?.in_progress ?? '—'}</span>
-              </div>
-              <div className="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
-                <span>Overdue Tasks</span>
-                <span className="text-rose-600 font-extrabold">{taskReport?.overdue ?? '—'}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {!loading && activeTab === 'teams' && (
-        <div className="space-y-4 animate-in fade-in">
-          {teamReport?.teams?.length ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {teamReport.teams.map((team, index) => (
-                <div key={team.id ?? `${team.name ?? 'team'}-${index}`} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-white">{team.name || '—'}</h4>
-                  <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-                    <span>Delivered Tasks:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{team.completed_tasks ?? '—'}</span>
-                  </div>
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-medium text-slate-800">Task Delivery Overview</h2>
+          {taskReport ? (
+            <div
+              role="img"
+              aria-label="Task status counts for completed, in progress, and overdue tasks"
+              className="mt-5 flex h-48 items-end justify-around border-b border-l border-slate-100 px-4 pb-0 pt-3"
+            >
+              {taskBreakdown.map(item => (
+                <div key={item.label} className="flex h-full w-16 flex-col items-center justify-end gap-2">
+                  <span className="text-xs text-slate-500">{item.value ?? '—'}</span>
+                  <div
+                    className={`w-8 rounded-t-md ${item.tone}`}
+                    style={{ height: item.value === null ? '0%' : `${(item.value / taskMax) * 78}%` }}
+                  />
+                  <span className="mb-2 text-center text-[11px] text-slate-500">{item.label}</span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="py-8 text-center text-sm text-slate-500">
-              {teamReport ? 'No team report data.' : 'Team report data is unavailable.'}
-            </p>
+            <p role="status" className="py-16 text-center text-sm text-slate-500">Task report data is unavailable.</p>
           )}
-        </div>
-      )}
-    </div>
+        </article>
+
+        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-medium text-slate-800">Projects Progress</h2>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              <span className="sr-only">Filter project chart</span>
+              <select
+                aria-label="Filter project chart"
+                value={selectedProjectChartId}
+                onChange={event => setSelectedProjectChartId(event.target.value)}
+                className="max-w-40 rounded-lg border border-slate-200 bg-white px-2 py-1.5"
+              >
+                <option value="all">All Projects</option>
+                {projectProgress.map(project => (
+                  <option key={project.id} value={String(project.id)}>{project.name || `Project ${project.id}`}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {progressPoints.length ? (
+            <>
+              <svg
+                role="img"
+                aria-label="Project progress chart"
+                viewBox="0 0 520 170"
+                className="mt-4 h-44 w-full"
+                preserveAspectRatio="none"
+              >
+                <defs>
+                  <linearGradient id="project-progress-fill" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stopColor="#86efac" stopOpacity="0.8" />
+                    <stop offset="100%" stopColor="#dcfce7" stopOpacity="0.2" />
+                  </linearGradient>
+                </defs>
+                {[20, 52, 83, 114, 145].map(y => (
+                  <line key={y} x1="0" x2="520" y1={y} y2={y} stroke="#e2e8f0" strokeWidth="1" />
+                ))}
+                <path d={progressArea} fill="url(#project-progress-fill)" />
+                <path d={progressLine} fill="none" stroke="#22c55e" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+                {progressPoints.map(point => (
+                  <circle key={point.label} cx={point.x} cy={point.y} r="3" fill="#16a34a" />
+                ))}
+              </svg>
+              <div className="mt-2 flex gap-3 overflow-x-auto">
+                {progressPoints.map(point => (
+                  <span key={point.label} title={point.label} className="min-w-0 flex-1 truncate text-center text-[10px] text-slate-500">
+                    {point.label}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p role="status" className="py-16 text-center text-sm text-slate-500">No project progress data available.</p>
+          )}
+        </article>
+      </section>
+
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-medium text-slate-800">Team Task Delivery</h2>
+          {teamBreakdown.length ? (
+            <div
+              role="img"
+              aria-label="Completed tasks by team"
+              className="mt-5 flex h-48 items-end justify-around overflow-x-auto border-b border-l border-slate-100 px-4"
+            >
+              {teamBreakdown.map((team, index) => (
+                <div key={team.id ?? `${team.name ?? 'team'}-${index}`} className="flex h-full min-w-16 flex-col items-center justify-end gap-2">
+                  <span className="text-xs text-slate-500">{team.completed_tasks ?? '—'}</span>
+                  <div
+                    className="w-8 rounded-t-md bg-blue-600"
+                    style={{ height: team.completed_tasks == null ? '0%' : `${(team.completed_tasks / teamMax) * 78}%` }}
+                  />
+                  <span className="mb-2 max-w-20 truncate text-center text-[10px] text-slate-500" title={team.name}>
+                    {team.name || 'Team'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p role="status" className="py-16 text-center text-sm text-slate-500">No team delivery data available.</p>
+          )}
+        </article>
+
+        <article className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-medium text-slate-800">Generate a detailed report</h2>
+            <Sparkles size={20} className="text-blue-600" aria-hidden="true" />
+          </div>
+          <form onSubmit={handleGenerateReport} className="space-y-3">
+            <label className="sr-only" htmlFor="detailed-report-type">Report type</label>
+            <select
+              id="detailed-report-type"
+              aria-label="Report type"
+              value={reportType}
+              onChange={event => setReportType(event.target.value as DetailedReportType | '')}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="">Select Report Type</option>
+              <option value="personal">Personal Productivity</option>
+              <option value="projects">Projects Progress</option>
+              <option value="tasks">Task Delivery</option>
+              <option value="teams">Team Activity</option>
+            </select>
+            <label className="sr-only" htmlFor="detailed-report-note">Report note</label>
+            <input
+              id="detailed-report-note"
+              type="text"
+              aria-label="Report note"
+              placeholder="Add Note"
+              value={reportNote}
+              onChange={event => setReportNote(event.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5">
+                <input
+                  type="date"
+                  aria-label="Report start date"
+                  value={startDate}
+                  onChange={event => setStartDate(event.target.value)}
+                  className="min-w-0 w-full bg-transparent text-sm text-slate-600 outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5">
+                <input
+                  type="date"
+                  aria-label="Report end date"
+                  value={endDate}
+                  onChange={event => setEndDate(event.target.value)}
+                  className="min-w-0 w-full bg-transparent text-sm text-slate-600 outline-none"
+                />
+              </label>
+            </div>
+            <p className="text-[11px] leading-4 text-slate-500">
+              Downloads the current report data as CSV. Dates are included as metadata; the available API returns aggregate data only.
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={loading || !reportType}
+                className="flex items-center gap-2 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Download size={15} aria-hidden="true" />
+                Generate report
+              </button>
+            </div>
+          </form>
+        </article>
+      </section>
+    </main>
   );
 };

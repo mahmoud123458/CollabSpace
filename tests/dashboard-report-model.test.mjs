@@ -185,6 +185,33 @@ test('normalizes only project progress values returned by the reports API', () =
   assert.equal(reportModel.normalizeProjectReports({}), null);
 });
 
+test('exports a selected project report using returned values and the requested metadata', () => {
+  assert.equal(
+    reportModel.buildDetailedReportCsv('projects', {
+      personalReport: null,
+      projectReport: {
+        projects: [
+          { id: 12, name: 'Alpha, Web', status: 'In Progress', priority: 'High', progress: 75 },
+          { id: 13, name: 'Untitled', progress: null },
+        ],
+        },
+      taskReport: null,
+      teamReport: null,
+    }, {
+      note: 'Quarterly, review',
+      startDate: '2026-01-01',
+      endDate: '2026-03-31',
+    }),
+    'Report Type,projects\r\n'
+      + 'Note,"Quarterly, review"\r\n'
+      + 'Start Date,2026-01-01\r\n'
+      + 'End Date,2026-03-31\r\n'
+      + 'ID,Project,Status,Priority,Progress (%)\r\n'
+      + '12,"Alpha, Web",In Progress,High,75\r\n'
+      + '13,Untitled,,,\r\n',
+  );
+});
+
 test('keeps report content hidden while report requests are loading', () => {
   const markup = renderToStaticMarkup(
     React.createElement(
@@ -196,4 +223,22 @@ test('keeps report content hidden while report requests are loading', () => {
 
   assert.match(markup, /Loading reports\.\.\./);
   assert.doesNotMatch(markup, /Personal Efficiency Score/);
+});
+
+test('renders the reports dashboard layout and detailed export form while loading', () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      toast.ToastProvider,
+      null,
+      React.createElement(reportsPage.ReportsPage),
+    ),
+  );
+
+  assert.match(markup, /Task Completion Rate/);
+  assert.match(markup, /Projects Progress/);
+  assert.match(markup, /Team Completion Rate/);
+  assert.match(markup, /Generate a detailed report/);
+  assert.match(markup, /aria-label="Report type"/);
+  assert.match(markup, /aria-label="Report start date"/);
+  assert.match(markup, /aria-label="Report end date"/);
 });
