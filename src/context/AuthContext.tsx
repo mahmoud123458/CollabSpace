@@ -33,7 +33,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (err) {
       console.warn('Failed to load profile:', err);
-      // If unauthorized, token is already cleared in api.ts
       setUser(null);
       setToken(null);
     } finally {

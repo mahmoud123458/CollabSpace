@@ -13,6 +13,7 @@ import { api } from '../../services/api';
 import { Task, Project } from '../../types';
 import { useToast } from '../../components/ui/Toast';
 import { useAuth } from '../../context/AuthContext';
+import { getKanbanFailureState } from './kanbanModel';
 
 const COLUMNS = [
   { id: 'pending',     title: 'To-do',           dotColor: 'bg-purple-600', headerBg: 'bg-purple-50/50' },
@@ -44,11 +45,11 @@ export const KanbanPage: React.FC = () => {
     completed: [],
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [openColumnMenu, setOpenColumnMenu] = useState<string | null>(null);
   const [columnSort, setColumnSort] = useState<Record<string, TaskSort>>({});
 
-  // Create Task Modal
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createTargetStatus, setCreateTargetStatus] = useState('Pending');
   const [newTaskTitle, setNewTaskTitle] = useState('');
@@ -56,12 +57,12 @@ export const KanbanPage: React.FC = () => {
   const [newTaskPriority, setNewTaskPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [creating, setCreating] = useState(false);
 
-  // Drag and drop state
   const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
 
   const fetchKanban = async (projId: number | string) => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await api.getKanbanBoard(projId);
       if (res?.data) {
         const columns = res.data.columns;
@@ -76,28 +77,16 @@ export const KanbanPage: React.FC = () => {
           in_review: getTasks('In Review', 'in_review'),
           completed: getTasks('Completed', 'completed'),
         });
+      } else {
+        const failure = getKanbanFailureState(new Error('Kanban board data is unavailable.'));
+        setKanbanData(failure.columns);
+        setLoadError(failure.error);
       }
-    } catch {
-      // Fallback sample data matching Figma
-      setKanbanData({
-        pending: [
-          { id: 101, title: 'Creat Wireframes', priority: 'high', description: 'Initial layout and structure for mani page', comments_count: 8, due_date: 'Dec 12' } as any,
-          { id: 102, title: 'User Research Analysis', priority: 'medium', description: 'Initial layout and structure for mani page', comments_count: 8, due_date: 'Dec 12' } as any,
-          { id: 103, title: 'Design System Updates', priority: 'low', description: 'Update component library with new brand color', comments_count: 8, due_date: 'Dec 12' } as any,
-        ],
-        in_progress: [
-          { id: 104, title: 'Chat Screen Prototyping', priority: 'high', description: 'Create Interactive Prototype for Chat screen', progress: 62, comments_count: 8, due_date: 'Dec 12' } as any,
-          { id: 105, title: 'Create Miro interaction', priority: 'low', description: 'Initial layout and structure for mani page', progress: 32, comments_count: 8, due_date: 'Dec 12' } as any,
-        ],
-        in_review: [
-          { id: 106, title: 'Mobile Resposivness', priority: 'high', description: 'Create Interactive Prototype for Chat screen', reviewer: 'Ali Hassan', comments_count: 8, due_date: 'Dec 12' } as any,
-          { id: 107, title: 'Accessibility Audit', priority: 'low', description: 'Initial layout and structure for mani page', reviewer: 'Ali Hassan', comments_count: 8, due_date: 'Dec 12' } as any,
-        ],
-        completed: [
-          { id: 108, title: 'Login Screen', priority: 'high', description: 'Create Interactive Prototype for Chat screen', comments_count: 8, due_date: 'Dec 12' } as any,
-          { id: 109, title: 'Survey', priority: 'low', description: 'Initial layout and structure for mani page', comments_count: 8, due_date: 'Dec 12' } as any,
-        ],
-      });
+    } catch (error: unknown) {
+      const failure = getKanbanFailureState(error);
+      setKanbanData(failure.columns);
+      setLoadError(failure.error);
+      toast(failure.error, 'error');
     } finally {
       setLoading(false);
     }
@@ -110,9 +99,21 @@ export const KanbanPage: React.FC = () => {
           const list = Array.isArray(res.data) ? res.data : res.data.data || [];
           setProjects(list);
           if (list.length > 0) setSelectedProjectId(list[0].id);
+          else {
+            setLoading(false);
+            setLoadError('No projects are available.');
+          }
+        } else {
+          setLoading(false);
+          setLoadError('Projects are unavailable.');
         }
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : 'Failed to load projects.';
+        setLoading(false);
+        setLoadError(message);
+        toast(message, 'error');
+      });
   }, []);
 
   useEffect(() => {
@@ -165,14 +166,12 @@ export const KanbanPage: React.FC = () => {
 
     if (!movedTask || sourceCol === targetCol) return;
 
-    // Optimistic UI update
     setKanbanData(prev => ({
       ...prev,
       [sourceCol]: prev[sourceCol].filter(t => t.id !== draggedTaskId),
       [targetCol]: [movedTask!, ...prev[targetCol]],
     }));
 
-    // Map to API status
     const statusMap: Record<string, string> = {
       pending: 'Pending',
       in_progress: 'In Progress',
@@ -215,21 +214,42 @@ export const KanbanPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 font-sans">
-      
-      {/* ─── Top Filter Controls Matching Figma ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 pb-12 font-sans">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Tasks</h1>
+        <p className="text-sm text-slate-500">Manage work across your projects.</p>
+      </div>
+
+      {loadError && (
+        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between">
+          <span>{loadError}</span>
+          {selectedProjectId !== null && (
+            <button
+              type="button"
+              onClick={() => void fetchKanban(selectedProjectId)}
+              className="self-start font-semibold underline sm:self-auto"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      {loading && <p role="status" className="text-sm text-slate-500">Loading task board...</p>}
+
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         
-        {/* Left: Search + Dropdowns */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="relative w-64">
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
+              aria-label="Search tasks"
               placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#F3F4F6] rounded-full py-2 pl-9 pr-4 text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -239,7 +259,7 @@ export const KanbanPage: React.FC = () => {
               value={selectedProjectId === null ? '' : String(selectedProjectId)}
               onChange={e => setSelectedProjectId(e.target.value || null)}
               disabled={projects.length === 0}
-              className="appearance-none max-w-60 px-4 py-2 pr-9 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-9 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-60"
             >
               {projects.length === 0 && <option value="">Loading projects...</option>}
               {projects.map(project => (
@@ -256,7 +276,7 @@ export const KanbanPage: React.FC = () => {
               aria-label="Task scope"
               value={taskScope}
               onChange={e => setTaskScope(e.target.value as 'mine' | 'all')}
-              className="appearance-none px-4 py-2 pr-9 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 pr-9 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto"
             >
               <option value="mine">My Tasks</option>
               <option value="all">All Tasks</option>
@@ -264,21 +284,18 @@ export const KanbanPage: React.FC = () => {
             <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
           </div>
         </div>
-
-        {/* Right: + Create Task Blue Button */}
-        <button
-          onClick={() => { setCreateTargetStatus('Pending'); setCreateModalOpen(true); }}
-          disabled={selectedProjectId === null}
-          className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs shadow-md shadow-[#0062FF]/20 transition-all active:scale-[0.99] self-start sm:self-auto disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <span>Create Task</span>
-          <Plus size={14} />
-        </button>
-
+          <button
+            onClick={() => { setCreateTargetStatus('Pending'); setCreateModalOpen(true); }}
+            disabled={selectedProjectId === null}
+            className="flex items-center justify-center gap-2 rounded-xl bg-[#0062FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0052D4] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>Create Task</span>
+          </button>
+        </div>
       </div>
 
-      {/* ─── 4 FIGMA KANBAN COLUMNS ─── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-4">
         {COLUMNS.map((col) => {
           const tasks = kanbanData[col.id] || [];
           const filteredTasks = tasks.filter(task => {
@@ -301,20 +318,29 @@ export const KanbanPage: React.FC = () => {
             };
             sortedTasks.sort((a, b) => dueDateValue(a) - dueDateValue(b));
           }
+          const priorityTone = (priority: string) => {
+            const value = priority.toLowerCase();
+            if (value === 'critical' || value === 'high') return 'bg-rose-50 text-rose-600';
+            if (value === 'medium') return 'bg-amber-50 text-amber-700';
+            if (value === 'low') return 'bg-emerald-50 text-emerald-700';
+            return 'bg-slate-100 text-slate-600';
+          };
 
           return (
             <div
               key={col.id}
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, col.id)}
-              className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col min-h-[620px]"
+              className="flex min-h-[480px] flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
             >
               
-              {/* Column Header */}
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <span className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-                  <span className="font-bold text-xs text-slate-900">{col.title}</span>
+                  <span className="font-semibold text-sm text-slate-900">{col.title}</span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                    {filteredTasks.length}
+                  </span>
                 </div>
                 <div className="relative" data-column-menu>
                   <button
@@ -379,7 +405,6 @@ export const KanbanPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Dashed "+ Add Task" Button */}
               <button
                 onClick={() => {
                   const statusMap: Record<string, string> = {
@@ -392,81 +417,56 @@ export const KanbanPage: React.FC = () => {
                   setCreateModalOpen(true);
                 }}
                 disabled={selectedProjectId === null}
-                className="w-full py-2.5 rounded-full border border-dashed border-[#0062FF] text-[#0062FF] hover:bg-blue-50/50 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all mb-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="mb-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-blue-300 py-2.5 text-xs font-semibold text-[#0062FF] transition-colors hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>Add Task</span>
                 <Plus size={13} />
               </button>
 
-              {/* Task Cards Stack */}
-              <div className="space-y-3 flex-1">
+              <div className="flex-1 space-y-3">
+                {!loading && sortedTasks.length === 0 && (
+                  <p role="status" className="rounded-xl bg-slate-50 px-3 py-5 text-center text-xs text-slate-500">
+                    {search
+                      ? 'No tasks match your search.'
+                      : taskScope === 'mine'
+                        ? 'No tasks assigned to you.'
+                        : 'No tasks in this column.'}
+                  </p>
+                )}
                 {sortedTasks.map((t) => (
                   <div
                     key={t.id}
                     draggable
                     onDragStart={(e) => handleDragStart(e, t.id)}
-                    className="p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm hover:border-slate-300 transition-all cursor-grab active:cursor-grabbing space-y-2.5"
+                    className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md active:cursor-grabbing"
                   >
-                    
-                    {/* Title + Priority */}
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-bold text-xs text-slate-900 leading-snug">{t.title || t.name}</h4>
-                      <span className={`text-[9px] font-bold px-2 py-0.5 rounded capitalize shrink-0 ${
-                        t.priority === 'high' ? 'bg-rose-50 text-rose-600' : t.priority === 'medium' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
-                      }`}>
-                        {t.priority || 'High'}
+                      <h4 className="min-w-0 break-words text-sm font-semibold leading-snug text-slate-900">{t.title || t.name}</h4>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${priorityTone(t.priority || '')}`}>
+                        {t.priority || '—'}
                       </span>
                     </div>
 
-                    {/* Description */}
-                    <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">
-                      {t.description || 'Initial layout and structure for mani page'}
+                    <p className="line-clamp-2 text-xs leading-relaxed text-slate-500">
+                      {t.description || 'No description provided.'}
                     </p>
 
-                    {/* Progress Bar (on In Progress tasks) */}
-                    {(col.id === 'in_progress' || (t as any).progress) && (
-                      <div className="space-y-1 pt-1">
-                        <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                          <span>Progress</span>
-                          <span>{(t as any).progress || 62}%</span>
-                        </div>
-                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-full bg-[#0062FF] rounded-full" style={{ width: `${(t as any).progress || 62}%` }} />
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Reviewer Row (on In Review tasks) */}
-                    {(col.id === 'in_review' || (t as any).reviewer) && (
-                      <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
-                        <div className="flex items-center gap-1.5">
-                          <div className="w-4 h-4 rounded-full bg-slate-300" />
-                          <span className="font-semibold text-slate-700">Ali Hassan</span>
-                        </div>
-                        <span className="text-slate-400">Reviewer</span>
-                      </div>
-                    )}
-
-                    {/* Footer Row: Avatars + Comments + Date */}
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1">
-                      <div className="flex items-center -space-x-1">
-                        <div className="w-5 h-5 rounded-full bg-slate-300 border border-white" />
-                        <div className="w-5 h-5 rounded-full bg-slate-400 border border-white" />
-                        <div className="w-5 h-5 rounded-full bg-slate-200 border border-white" />
-                      </div>
-
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <User size={13} className="shrink-0 text-slate-400" aria-hidden="true" />
+                        <span className="truncate">{t.assignee?.name || 'Unassigned'}</span>
+                      </span>
                       <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1">
-                          <span>{t.comments_count || 8}</span>
-                          <MessageSquare size={11} className="text-slate-400" />
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span>{t.due_date || 'Dec 12'}</span>
-                          <Calendar size={11} className="text-slate-400" />
-                        </div>
+                        <span className="flex items-center gap-1">
+                          <MessageSquare size={12} className="text-slate-400" aria-hidden="true" />
+                          {t.comments_count ?? '—'}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Calendar size={12} className="text-slate-400" aria-hidden="true" />
+                          {t.due_date || '—'}
+                        </span>
                       </div>
                     </div>
-
                   </div>
                 ))}
               </div>
@@ -476,21 +476,31 @@ export const KanbanPage: React.FC = () => {
         })}
       </div>
 
-      {/* ─── Create Task Modal ─── */}
       {createModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 animate-in fade-in">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-task-title"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl animate-in fade-in"
+          >
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-base text-slate-900">Add New Task ({createTargetStatus})</h3>
-              <button onClick={() => setCreateModalOpen(false)} className="text-slate-400 hover:text-black">
-                <X size={18} />
+              <h3 id="create-task-title" className="text-base font-semibold text-slate-900">Add New Task ({createTargetStatus})</h3>
+              <button
+                type="button"
+                aria-label="Close create task dialog"
+                onClick={() => setCreateModalOpen(false)}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
             <form onSubmit={handleCreateTask} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Task Title</label>
+                <label htmlFor="create-task-name" className="mb-1 block text-xs font-semibold text-slate-700">Task Title</label>
                 <input
+                  id="create-task-name"
                   type="text"
                   placeholder="e.g. Chat Screen Prototyping"
                   value={newTaskTitle}
@@ -501,8 +511,9 @@ export const KanbanPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Description</label>
+                <label htmlFor="create-task-description" className="mb-1 block text-xs font-semibold text-slate-700">Description</label>
                 <textarea
+                  id="create-task-description"
                   rows={3}
                   placeholder="Details for this task..."
                   value={newTaskDesc}
@@ -512,8 +523,9 @@ export const KanbanPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Priority</label>
+                <label htmlFor="create-task-priority" className="mb-1 block text-xs font-semibold text-slate-700">Priority</label>
                 <select
+                  id="create-task-priority"
                   value={newTaskPriority}
                   onChange={(e) => setNewTaskPriority(e.target.value as any)}
                   className="w-full h-10 px-3 text-xs border border-slate-300 rounded-xl focus:border-[#0062FF] focus:outline-none bg-white"
@@ -527,7 +539,7 @@ export const KanbanPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={creating}
-                className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl shadow-md transition-all mt-2"
+                className="mt-2 h-11 w-full rounded-xl bg-[#0062FF] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0052D4] disabled:opacity-50"
               >
                 {creating ? 'Adding...' : 'Add Task'}
               </button>

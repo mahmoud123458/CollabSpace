@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Search,
   Plus,
   ChevronDown,
   FileText,
-  MoreVertical,
   X,
 } from 'lucide-react';
 import { api } from '../../services/api';
@@ -14,7 +13,6 @@ import { useToast } from '../../components/ui/Toast';
 import { filterAndSortProjects } from './projectListModel';
 
 export const ProjectsListPage: React.FC = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
@@ -23,10 +21,8 @@ export const ProjectsListPage: React.FC = () => {
   const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest'>('newest');
-  const [teamFilter, setTeamFilter] = useState('All');
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Create Project Modal
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -80,62 +76,49 @@ export const ProjectsListPage: React.FC = () => {
     }
   };
 
-  const availableTeams = Array.from(new Set(projects.flatMap(project => {
-    if (Array.isArray(project.teams)) return project.teams.map(team => team.name);
-    if (typeof project.teams === 'string') return project.teams.split(',');
-    return [];
-  })))
-    .map(team => team.trim())
-    .filter(Boolean)
-    .sort((left, right) => left.localeCompare(right));
-
   const filtered = filterAndSortProjects(projects, {
     query: search,
     status: statusFilter,
     sort: sortBy,
-    team: teamFilter === 'All' ? '' : teamFilter,
   });
 
   return (
-    <div className="space-y-6 pb-12 font-sans">
-      
-      {/* ─── Top Header: Title + Add Project Button ─── */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-          All Projects
-        </h1>
+    <div className="space-y-5 pb-12 font-sans">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Projects</h1>
+          <p className="mt-1 text-sm text-slate-500">Browse and manage your workspace projects.</p>
+        </div>
         <button
+          type="button"
           onClick={() => setCreateModalOpen(true)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-900 text-slate-900 font-semibold text-xs hover:bg-slate-900 hover:text-white transition-all shadow-sm"
+          className="flex items-center justify-center gap-2 self-start rounded-xl bg-[#0062FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0052D4] sm:self-auto"
         >
-          <Plus size={14} />
-          <span>Add Project</span>
+          <Plus size={16} aria-hidden="true" />
+          <span>New Project</span>
         </button>
       </div>
 
-      {/* ─── Filter Bar Matching Figma ─── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        
-        {/* Search Pill */}
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <input
-            type="text"
-            placeholder="Search"
+            type="search"
+            aria-label="Search projects"
+            placeholder="Search projects..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#F3F4F6] border-none rounded-full py-2 pl-9 pr-4 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="relative">
             <span className="sr-only">Filter projects by status</span>
             <select
               value={statusFilter}
               onChange={event => setStatusFilter(event.target.value)}
-              className="appearance-none px-3 py-1.5 pr-8 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50"
+              className="appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-8 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <option value="All">All Projects</option>
               <option value="Planning">Planning</option>
@@ -151,7 +134,7 @@ export const ProjectsListPage: React.FC = () => {
             <select
               value={sortBy}
               onChange={event => setSortBy(event.target.value as 'newest' | 'oldest')}
-              className="appearance-none px-3 py-1.5 pr-8 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50"
+              className="appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-8 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
@@ -159,94 +142,71 @@ export const ProjectsListPage: React.FC = () => {
             <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
           </label>
 
-          {availableTeams.length > 0 && (
-            <label className="relative">
-              <span className="sr-only">Filter projects by team</span>
-              <select
-                value={teamFilter}
-                onChange={event => setTeamFilter(event.target.value)}
-                className="appearance-none px-3 py-1.5 pr-8 rounded-full border border-slate-300 bg-white text-xs font-semibold text-slate-700 whitespace-nowrap hover:bg-slate-50"
-              >
-                <option value="All">All Teams</option>
-                {availableTeams.map(team => <option key={team} value={team}>{team}</option>)}
-              </select>
-              <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            </label>
-          )}
         </div>
 
       </div>
 
-      {/* ─── Projects Table (Matching Figma projects.png Exactly) ─── */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full border-collapse text-left">
             
-            {/* Table Header */}
-            <thead>
-              <tr className="border-b border-slate-200 text-xs font-bold text-slate-900">
-                <th className="py-3.5 px-5">Project Name</th>
-                <th className="py-3.5 px-4">Start Date</th>
-                <th className="py-3.5 px-4">Deadline</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Files</th>
-                <th className="py-3.5 px-4">Teams</th>
-                <th className="py-3.5 px-4">Priority</th>
-                <th className="py-3.5 px-4 text-right" />
+            <thead className="bg-slate-50/80">
+              <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th scope="col" className="whitespace-nowrap px-5 py-3.5">Project Name</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-3.5">Start Date</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-3.5">Deadline</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-3.5">Status</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-3.5">Files</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-3.5">Teams</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-3.5">Priority</th>
               </tr>
             </thead>
 
-            {/* Table Body */}
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-100 text-sm">
               {loading ? (
-                <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">Loading projects...</td></tr>
+                <tr><td colSpan={7} className="p-8 text-center text-sm text-slate-500">Loading projects...</td></tr>
               ) : loadError ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-sm text-rose-600" role="alert">
+                  <td colSpan={7} className="p-8 text-center text-sm text-rose-600" role="alert">
                     {loadError}{' '}
                     <button onClick={() => void fetchProjects()} className="font-semibold underline">Retry</button>
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={8} className="p-8 text-center text-sm text-slate-500">No projects match these filters.</td></tr>
+                <tr><td colSpan={7} className="p-8 text-center text-sm text-slate-500">No projects match these filters.</td></tr>
               ) : filtered.map((p) => {
                 return (
                   <tr
                     key={p.id}
-                    onClick={() => navigate(`/projects/${p.id}`)}
-                    className="hover:bg-slate-50/80 cursor-pointer transition-colors"
+                    className="transition-colors hover:bg-blue-50/40"
                   >
-                    <td className="py-4 px-5 font-bold text-slate-900 truncate max-w-xs">
+                    <td className="max-w-xs truncate px-5 py-4 font-semibold text-slate-900">
                       {p.title || p.name}
                     </td>
-                    <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
+                    <td className="whitespace-nowrap px-4 py-4 text-slate-600">
                       {p.start_date || '—'}
                     </td>
-                    <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
+                    <td className="whitespace-nowrap px-4 py-4 text-slate-600">
                       {p.deadline || '—'}
                     </td>
-                    <td className="py-4 px-4 whitespace-nowrap">
-                      <span className="capitalize font-medium text-slate-800">{p.status || '—'}</span>
+                    <td className="whitespace-nowrap px-4 py-4">
+                      <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium capitalize text-blue-700">
+                        {p.status || '—'}
+                      </span>
                     </td>
-                    <td className="py-4 px-4 text-slate-600 whitespace-nowrap">
+                    <td className="whitespace-nowrap px-4 py-4 text-slate-600">
                       <div className="flex items-center gap-1.5">
                         <FileText size={14} className="text-slate-400" />
                         <span>{p.files_count ?? '—'} Files</span>
                       </div>
                     </td>
-                    <td className="py-4 px-4 whitespace-nowrap">
+                    <td className="whitespace-nowrap px-4 py-4 text-slate-600">
                       {Array.isArray(p.teams) ? p.teams.map(team => team.name).join(', ') || '—' : p.teams || '—'}
                     </td>
-                    <td className="py-4 px-4 whitespace-nowrap">
-                      <span className="font-semibold text-slate-800 capitalize">{p.priority || '—'}</span>
-                    </td>
-                    <td className="py-4 px-4 text-right">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); navigate(`/projects/${p.id}`); }}
-                        className="text-slate-400 hover:text-black p-1"
-                      >
-                        <MoreVertical size={15} />
-                      </button>
+                    <td className="whitespace-nowrap px-4 py-4">
+                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-700">
+                        {p.priority || '—'}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -257,21 +217,31 @@ export const ProjectsListPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ─── Create Project Modal ─── */}
       {createModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 animate-in fade-in">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-project-title"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl animate-in fade-in"
+          >
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-base text-slate-900">Create New Project</h3>
-              <button onClick={() => setCreateModalOpen(false)} className="text-slate-400 hover:text-black">
-                <X size={18} />
+              <h3 id="create-project-title" className="text-base font-semibold text-slate-900">Create New Project</h3>
+              <button
+                type="button"
+                aria-label="Close create project dialog"
+                onClick={() => setCreateModalOpen(false)}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
             <form onSubmit={handleCreateProject} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Project Title</label>
+                <label htmlFor="create-project-name" className="mb-1 block text-xs font-semibold text-slate-700">Project Title</label>
                 <input
+                  id="create-project-name"
                   type="text"
                   placeholder="e.g. Website Redesign"
                   value={title}
@@ -282,8 +252,9 @@ export const ProjectsListPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Description</label>
+                <label htmlFor="create-project-description" className="mb-1 block text-xs font-semibold text-slate-700">Description</label>
                 <textarea
+                  id="create-project-description"
                   rows={3}
                   placeholder="Brief summary..."
                   value={description}
@@ -294,8 +265,9 @@ export const ProjectsListPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Start Date</label>
+                  <label htmlFor="create-project-start-date" className="mb-1 block text-xs font-semibold text-slate-700">Start Date</label>
                   <input
+                    id="create-project-start-date"
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
@@ -303,8 +275,9 @@ export const ProjectsListPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Deadline</label>
+                  <label htmlFor="create-project-deadline" className="mb-1 block text-xs font-semibold text-slate-700">Deadline</label>
                   <input
+                    id="create-project-deadline"
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
@@ -316,7 +289,7 @@ export const ProjectsListPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={creating}
-                className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl shadow-md transition-all mt-2"
+                className="mt-2 h-11 w-full rounded-xl bg-[#0062FF] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0052D4] disabled:opacity-50"
               >
                 {creating ? 'Creating...' : 'Create Project'}
               </button>

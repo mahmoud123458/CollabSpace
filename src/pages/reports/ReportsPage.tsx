@@ -9,40 +9,14 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useToast } from '../../components/ui/Toast';
-import { getReportScore } from './reportModel';
-
-type PersonalReport = {
-  productivity_score?: number | null;
-  score?: number | null;
-  tasks_completed?: number | null;
-  on_time_percentage?: number | null;
-  meetings_attended?: number | null;
-};
-
-type ProjectReport = {
-  projects?: Array<{
-    id: number | string;
-    name?: string;
-    status?: string;
-    priority?: string;
-    progress?: number | null;
-    progress_percentage?: number | null;
-  }>;
-};
-
-type TaskReport = {
-  completed?: number | null;
-  in_progress?: number | null;
-  overdue?: number | null;
-};
-
-type TeamReport = {
-  teams?: Array<{
-    id: number | string;
-    name: string;
-    completed_tasks?: number | null;
-  }>;
-};
+import {
+  getReportScore,
+  normalizeProjectReports,
+  normalizePersonalReport,
+  normalizeTaskReport,
+  normalizeTeamReport,
+} from './reportModel';
+import type { PersonalReport, ProjectReports, TaskReport, TeamReport } from './reportModel';
 
 function requestError(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
@@ -52,7 +26,7 @@ export const ReportsPage: React.FC = () => {
   const { error } = useToast();
   const [activeTab, setActiveTab] = useState<'personal' | 'projects' | 'tasks' | 'teams'>('personal');
   const [personalReport, setPersonalReport] = useState<PersonalReport | null>(null);
-  const [projectReport, setProjectReport] = useState<ProjectReport | null>(null);
+  const [projectReport, setProjectReport] = useState<ProjectReports | null>(null);
   const [taskReport, setTaskReport] = useState<TaskReport | null>(null);
   const [teamReport, setTeamReport] = useState<TeamReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,7 +48,7 @@ export const ReportsPage: React.FC = () => {
       const [personal, projects, tasks, teams] = results;
 
       if (personal.status === 'fulfilled' && personal.value?.data) {
-        setPersonalReport(personal.value.data);
+        setPersonalReport(normalizePersonalReport(personal.value.data));
       } else {
         setPersonalReport(null);
         errors.push(personal.status === 'rejected'
@@ -83,7 +57,9 @@ export const ReportsPage: React.FC = () => {
       }
 
       if (projects.status === 'fulfilled' && projects.value?.data) {
-        setProjectReport(projects.value.data);
+        const normalized = normalizeProjectReports(projects.value.data);
+        setProjectReport(normalized);
+        if (!normalized) errors.push('Project report data is unavailable.');
       } else {
         setProjectReport(null);
         errors.push(projects.status === 'rejected'
@@ -92,7 +68,7 @@ export const ReportsPage: React.FC = () => {
       }
 
       if (tasks.status === 'fulfilled' && tasks.value?.data) {
-        setTaskReport(tasks.value.data);
+        setTaskReport(normalizeTaskReport(tasks.value.data));
       } else {
         setTaskReport(null);
         errors.push(tasks.status === 'rejected'
@@ -101,7 +77,7 @@ export const ReportsPage: React.FC = () => {
       }
 
       if (teams.status === 'fulfilled' && teams.value?.data) {
-        setTeamReport(teams.value.data);
+        setTeamReport(normalizeTeamReport(teams.value.data));
       } else {
         setTeamReport(null);
         errors.push(teams.status === 'rejected'
@@ -123,52 +99,60 @@ export const ReportsPage: React.FC = () => {
   const score = getReportScore(personalReport);
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-5 pb-12 font-sans">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-          <BarChart3 className="w-7 h-7 text-brand-600" />
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <BarChart3 className="h-6 w-6 text-brand-600" aria-hidden="true" />
           <span>Productivity & Velocity Reports</span>
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Report data provided by your workspace
         </p>
       </div>
 
-      {loading && <p className="text-sm text-slate-500">Loading reports...</p>}
+      {loading && <p role="status" className="text-sm text-slate-500">Loading reports...</p>}
       {loadErrors.length > 0 && (
         <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           Some reports could not be loaded: {loadErrors.join(' ')}
         </div>
       )}
 
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
+      <div role="group" className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 pb-2 dark:border-slate-800" aria-label="Report categories">
         <button
+          type="button"
+          aria-pressed={activeTab === 'personal'}
           onClick={() => setActiveTab('personal')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
             activeTab === 'personal' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <Award className="w-4 h-4" /> Personal Productivity
         </button>
         <button
+          type="button"
+          aria-pressed={activeTab === 'projects'}
           onClick={() => setActiveTab('projects')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
             activeTab === 'projects' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <FolderKanban className="w-4 h-4" /> Projects Health
         </button>
         <button
+          type="button"
+          aria-pressed={activeTab === 'tasks'}
           onClick={() => setActiveTab('tasks')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
             activeTab === 'tasks' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <CheckCircle2 className="w-4 h-4" /> Tasks & Delivery
         </button>
         <button
+          type="button"
+          aria-pressed={activeTab === 'teams'}
           onClick={() => setActiveTab('teams')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all ${
             activeTab === 'teams' ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
@@ -176,9 +160,9 @@ export const ReportsPage: React.FC = () => {
         </button>
       </div>
 
-      {activeTab === 'personal' && (
+      {!loading && activeTab === 'personal' && (
         <div className="space-y-6 animate-in fade-in">
-          <div className="p-8 rounded-3xl bg-gradient-to-r from-brand-600 via-indigo-600 to-accent-600 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-xl shadow-brand-500/10">
+          <div className="flex flex-col justify-between gap-6 rounded-2xl bg-gradient-to-r from-brand-600 to-blue-500 p-6 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-white/80">
                 Personal Efficiency Score
@@ -186,29 +170,29 @@ export const ReportsPage: React.FC = () => {
               <h2 className="text-3xl sm:text-4xl font-black mt-1">
                 {score === null ? '—' : `${score}%`}
               </h2>
-              <p className="text-xs text-indigo-100 mt-2 max-w-md">
+              <p className="mt-2 max-w-md text-xs text-white/80">
                 Score reported by the personal productivity endpoint.
               </p>
             </div>
-            <div className="w-24 h-24 rounded-full border-4 border-white/30 flex items-center justify-center shrink-0">
-              <Zap className="w-10 h-10 text-accent-300" />
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-white/30">
+              <Zap className="h-9 w-9 text-blue-100" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <span className="text-xs font-bold text-slate-400">Tasks Completed</span>
               <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
                 {personalReport?.tasks_completed ?? '—'}
               </p>
             </div>
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <span className="text-xs font-bold text-slate-400">On-Time Rate</span>
               <p className="text-2xl font-black text-emerald-600 mt-1">
                 {personalReport?.on_time_percentage == null ? '—' : `${personalReport.on_time_percentage}%`}
               </p>
             </div>
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <span className="text-xs font-bold text-slate-400">Meetings Attended</span>
               <p className="text-2xl font-black text-brand-600 mt-1">
                 {personalReport?.meetings_attended ?? '—'}
@@ -218,16 +202,16 @@ export const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'projects' && (
+      {!loading && activeTab === 'projects' && (
         <div className="space-y-4 animate-in fade-in">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <h3 className="font-extrabold text-base text-slate-900 dark:text-white mb-4">
               Project Delivery Velocity & Deadlines
             </h3>
             {projectReport?.projects?.length ? (
               <div className="space-y-4">
                 {projectReport.projects.map(project => {
-                  const rawProgress = project.progress ?? project.progress_percentage ?? null;
+                  const rawProgress = project.progress;
                   const progress = rawProgress == null ? null : Math.max(0, Math.min(100, rawProgress));
                   return (
                     <div key={project.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -260,9 +244,9 @@ export const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'tasks' && (
+      {!loading && activeTab === 'tasks' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <h3 className="font-extrabold text-base text-slate-900 dark:text-white mb-2">Delivery Summary</h3>
             <div className="space-y-3 mt-4 text-xs font-semibold">
               <div className="flex justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800">
@@ -282,13 +266,13 @@ export const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'teams' && (
+      {!loading && activeTab === 'teams' && (
         <div className="space-y-4 animate-in fade-in">
           {teamReport?.teams?.length ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {teamReport.teams.map(team => (
-                <div key={team.id} className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-white">{team.name}</h4>
+              {teamReport.teams.map((team, index) => (
+                <div key={team.id ?? `${team.name ?? 'team'}-${index}`} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                  <h4 className="font-bold text-sm text-slate-900 dark:text-white">{team.name || '—'}</h4>
                   <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
                     <span>Delivered Tasks:</span>
                     <span className="font-bold text-slate-900 dark:text-white">{team.completed_tasks ?? '—'}</span>

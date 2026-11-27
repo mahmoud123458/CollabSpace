@@ -1,3 +1,5 @@
+import type { Project } from '../../types';
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -15,4 +17,12 @@ export function responseList<T>(value: unknown): T[] | null {
     }
   }
   return null;
+}
+
+export function mergeProjectDates(project: Project, fallback?: Project | null): Project {
+  return {
+    ...project,
+    start_date: project.start_date || fallback?.start_date || null,
+    deadline: project.deadline || fallback?.deadline || null,
+  };
 }

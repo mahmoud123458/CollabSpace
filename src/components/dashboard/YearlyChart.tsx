@@ -23,7 +23,6 @@ export const YearlyChart: React.FC<YearlyChartProps> = ({ data, year }) => {
 
   const maxVal = Math.max(...data.map(d => Math.max(d.created_tasks, d.completed_tasks, 10)), 50);
 
-  // Chart dimensions
   const chartHeight = 220;
   const paddingBottom = 30;
 
@@ -50,9 +49,7 @@ export const YearlyChart: React.FC<YearlyChartProps> = ({ data, year }) => {
         </div>
       </div>
 
-      {/* SVG Bar Chart */}
       <div className="relative pt-6">
-        {/* Tooltip Overlay */}
         {hoveredIdx !== null && data[hoveredIdx] && (
           <div
             className="absolute z-10 -top-2 px-3 py-2 bg-slate-900 text-white rounded-xl shadow-xl text-xs pointer-events-none transform -translate-x-1/2 transition-all border border-slate-700"
@@ -91,9 +88,7 @@ export const YearlyChart: React.FC<YearlyChartProps> = ({ data, year }) => {
                 onMouseLeave={() => setHoveredIdx(null)}
                 className="flex-1 flex flex-col items-center justify-end h-full group cursor-pointer"
               >
-                {/* Dual Bars */}
                 <div className="w-full flex items-end justify-center gap-1 h-full pb-2">
-                  {/* Created Bar */}
                   <div
                     style={{ height: `${Math.max(createdH, item.created_tasks > 0 ? 6 : 2)}px` }}
                     className={`w-1/2 max-w-[14px] rounded-t-md transition-all duration-300 ${
@@ -104,7 +99,6 @@ export const YearlyChart: React.FC<YearlyChartProps> = ({ data, year }) => {
                         : 'bg-brand-500/90 hover:bg-brand-500'
                     }`}
                   />
-                  {/* Completed Bar */}
                   <div
                     style={{ height: `${Math.max(completedH, item.completed_tasks > 0 ? 6 : 2)}px` }}
                     className={`w-1/2 max-w-[14px] rounded-t-md transition-all duration-300 ${
@@ -117,7 +111,6 @@ export const YearlyChart: React.FC<YearlyChartProps> = ({ data, year }) => {
                   />
                 </div>
 
-                {/* X-axis Label */}
                 <span
                   className={`text-[11px] font-semibold transition-colors ${
                     isHovered

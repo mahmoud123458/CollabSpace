@@ -4,7 +4,7 @@ import { ChevronRight, CheckCircle2, Download, FileText } from 'lucide-react';
 import { api } from '../../services/api';
 import type { Project, ProjectFile, Task, Team } from '../../types';
 import { useToast } from '../../components/ui/Toast';
-import { responseList } from './projectDetailsModel';
+import { mergeProjectDates, responseList } from './projectDetailsModel';
 import { downloadFile } from '../../utils/fileDownload';
 
 function requestError(reason: unknown, fallback: string): string {
@@ -56,6 +56,26 @@ export const ProjectDetailsPage: React.FC = () => {
         const projectData = data?.project ?? data;
         if (projectData && typeof projectData === 'object' && projectData.id != null) {
           setProject(projectData);
+          if (!projectData.start_date || !projectData.deadline) {
+            void api.getProjects({ per_page: 50 }).then(response => {
+              if (!active) return;
+              const projects = responseList<Project>(response?.data);
+              const projectFromList = projects?.find(item => String(item.id) === String(id));
+              if (projectFromList) {
+                setProject(current => current
+                  ? mergeProjectDates(current, projectFromList)
+                  : current);
+              } else {
+                setLoadErrors(current => [...current, 'Project dates are unavailable from the project list.']);
+              }
+            }).catch(reason => {
+              if (!active) return;
+              setLoadErrors(current => [
+                ...current,
+                `Project dates are unavailable: ${requestError(reason, 'Failed to load project dates.')}`,
+              ]);
+            });
+          }
         } else {
           errors.push('Project details are unavailable.');
         }
@@ -153,25 +173,30 @@ export const ProjectDetailsPage: React.FC = () => {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{projectName}</h1>
-          <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{projectName}</h1>
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
             {project.status || '—'}
           </span>
-          <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-600">
             {project.priority || '—'}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-700">
-          <span>Start Date: <span className="font-normal text-slate-500">{project.start_date || '—'}</span></span>
-          <span className="text-slate-400">→</span>
-          <span>Deadline: <span className="font-normal text-slate-500">{project.deadline || '—'}</span></span>
+        <div className="grid w-full grid-cols-2 gap-3 text-xs sm:w-auto">
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Start date</span>
+            <span className="mt-1 block font-medium text-slate-700">{project.start_date || '—'}</span>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Deadline</span>
+            <span className="mt-1 block font-medium text-slate-700">{project.deadline || '—'}</span>
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="font-bold text-sm text-slate-900 mb-4">Project Progress</h2>
           <div className="flex items-center gap-4">
             {progress === null ? (
@@ -179,8 +204,8 @@ export const ProjectDetailsPage: React.FC = () => {
             ) : (
               <>
                 <span className="text-3xl font-black text-slate-900">{Math.round(progress)}%</span>
-                <div className="flex-1 h-3 rounded-full bg-slate-200 overflow-hidden">
-                  <div className="h-full bg-slate-600 rounded-full" style={{ width: `${progress}%` }} />
+                <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-[#0062FF]" style={{ width: `${progress}%` }} />
                 </div>
               </>
             )}
@@ -192,7 +217,7 @@ export const ProjectDetailsPage: React.FC = () => {
           </div>
         </section>
 
-        <section className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="font-bold text-sm text-slate-900 mb-4">Project Tasks</h2>
           {tasks === null ? (
             <p className="text-sm text-slate-500">Tasks are unavailable.</p>
@@ -216,10 +241,10 @@ export const ProjectDetailsPage: React.FC = () => {
           )}
         </section>
 
-        <section className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold text-sm text-slate-900">Project Files</h2>
-            <NavLink to="/files" className="text-[11px] font-semibold text-slate-500 hover:text-black">
+            <NavLink to="/profile?tab=files" className="text-[11px] font-semibold text-slate-500 hover:text-black">
               View All
             </NavLink>
           </div>
@@ -253,7 +278,7 @@ export const ProjectDetailsPage: React.FC = () => {
           )}
         </section>
 
-        <section className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="font-bold text-sm text-slate-900 mb-4">Project Teams</h2>
           {teams === null ? (
             <p className="text-sm text-slate-500">Teams are unavailable.</p>

@@ -44,7 +44,6 @@ class ApiService {
       });
 
       if (response.status === 401) {
-        // Token expired or invalid
         if (token && !endpoint.includes('/auth/login')) {
           this.clearToken();
           window.dispatchEvent(new CustomEvent('auth:unauthorized'));
@@ -68,7 +67,6 @@ class ApiService {
     }
   }
 
-  // --- Auth Endpoints ---
   async login(credentials: { email: string; password: string; remember?: boolean }) {
     return this.request('/auth/login', {
       method: 'POST',
@@ -124,7 +122,6 @@ class ApiService {
     return this.request('/auth/me');
   }
 
-  // --- Social Auth Endpoints ---
   async getSocialRedirect(provider: 'google' | 'facebook' | 'linkedin' = 'google') {
     return this.request<{ success: boolean; message?: string; data: { provider: string; authorization_url: string } }>(
       `/auth/social/${provider}/redirect`
@@ -138,7 +135,6 @@ class ApiService {
     });
   }
 
-  // --- Profile Endpoints ---
   async updateProfile(formData: FormData) {
     return this.request('/auth/profile', {
       method: 'POST',
@@ -165,12 +161,10 @@ class ApiService {
     return this.request('/auth/profile/files');
   }
 
-  // --- Dashboard ---
   async getDashboard() {
     return this.request('/dashboard');
   }
 
-  // --- Teams ---
   async getTeamRoles() {
     return this.request('/team-roles');
   }
@@ -216,7 +210,6 @@ class ApiService {
     return this.request(`/teams/${teamId}`, { method: 'DELETE' });
   }
 
-  // --- Projects ---
   async getProjects(params: { page?: number; per_page?: number; search?: string; status?: string; priority?: string; sort?: string } = {}) {
     const query = new URLSearchParams();
     if (params.page) query.append('page', params.page.toString());
@@ -281,7 +274,6 @@ class ApiService {
     return this.request(`/projects/${projectId}`, { method: 'DELETE' });
   }
 
-  // --- Tasks & Kanban ---
   async getTasks(params: {
     project_id?: number | string;
     status?: string;
@@ -348,7 +340,6 @@ class ApiService {
     return this.request(`/tasks/${taskId}`, { method: 'DELETE' });
   }
 
-  // --- Meetings & AI Summaries ---
   async getMeetings(params: { project_id?: number | string; time_filter?: 'upcoming' | 'past' | 'today'; per_page?: number } = {}) {
     const query = new URLSearchParams();
     if (params.project_id) query.append('project_id', params.project_id.toString());
@@ -420,7 +411,6 @@ class ApiService {
     return this.request(`/meetings/${meetingId}`, { method: 'DELETE' });
   }
 
-  // --- Files ---
   async getFiles(params: { project_id?: number | string; task_id?: number | string; search?: string; per_page?: number } = {}) {
     const query = new URLSearchParams();
     if (params.project_id) query.append('project_id', params.project_id.toString());
@@ -479,7 +469,6 @@ class ApiService {
     return this.request(`/files/${fileId}`, { method: 'DELETE' });
   }
 
-  // --- Project Chat Messages ---
   async getProjectMessages(projectId: number | string, per_page = 30) {
     return this.request(`/projects/${projectId}/messages?per_page=${per_page}`);
   }
@@ -515,7 +504,6 @@ class ApiService {
     return this.request(`/projects/${projectId}/messages/unread-count`);
   }
 
-  // --- Notifications ---
   async getNotifications(params: { status?: 'unread'; per_page?: number } = {}) {
     const query = new URLSearchParams();
     if (params.status) query.append('status', params.status);
@@ -539,7 +527,6 @@ class ApiService {
     return this.request(`/notifications/${notificationId}`, { method: 'DELETE' });
   }
 
-  // --- AI Assistant ---
   async askAI(prompt: string, projectId?: number) {
     const body: Record<string, any> = { query: prompt, prompt };
     if (projectId) body.project_id = projectId;
@@ -560,7 +547,6 @@ class ApiService {
     });
   }
 
-  // --- Reports ---
   async getProjectReports() {
     return this.request('/reports/projects');
   }
@@ -581,7 +567,6 @@ class ApiService {
     return this.request(`/reports/users/${userId}`);
   }
 
-  // --- Admin User Management ---
   async getUsers(params: { page?: number; per_page?: number } = {}) {
     const query = new URLSearchParams();
     if (params.page) query.append('page', params.page.toString());
@@ -611,7 +596,6 @@ class ApiService {
     return this.request(`/users/${userId}`, { method: 'DELETE' });
   }
 
-  // --- Audit Logs ---
   async getAuditLogs(params: { page?: number; per_page?: number } = {}) {
     const query = new URLSearchParams();
     if (params.page) query.append('page', params.page.toString());

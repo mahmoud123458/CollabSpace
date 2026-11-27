@@ -35,7 +35,6 @@ export default function LoginPage() {
   const [showPass, setShowPass]       = useState(false);
   const [rememberMe, setRememberMe]   = useState(true);
 
-  // Form states
   const [email, setEmail]             = useState('');
   const [password, setPassword]       = useState('');
   const [name, setName]               = useState('');
@@ -43,7 +42,6 @@ export default function LoginPage() {
   const [otp, setOtp]                 = useState('');
   const [newPw, setNewPw]             = useState('');
 
-  // OAuth query param listener
   useEffect(() => {
     const tokenFromUrl = searchParams.get('token');
     const codeFromUrl = searchParams.get('code');
@@ -81,7 +79,6 @@ export default function LoginPage() {
     }
   }
 
-  /* ── Form handlers ── */
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!email || !password) { toast('Please fill in all fields', 'error'); return; }
@@ -149,23 +146,20 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FB] flex flex-col justify-between p-6 sm:p-10 font-sans">
+    <div className="flex min-h-screen flex-col justify-between bg-slate-50 p-4 font-sans sm:p-8">
       
-      {/* ─── Top Header Bar: Logo + Language Selector ─── */}
-      <div className="w-full max-w-6xl mx-auto flex items-center justify-between">
-        <span className="text-xl font-bold tracking-tight text-black">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between">
+        <span className="text-xl font-bold tracking-tight text-slate-900">
           Collabspace
         </span>
 
       </div>
 
-      {/* ─── Center Auth Card (Matching Figma signin.png Exactly) ─── */}
-      <div className="w-full max-w-[460px] mx-auto my-auto">
-        <div className="bg-white rounded-[28px] border border-slate-200/80 shadow-[0_4px_24px_rgba(0,0,0,0.04)] p-8 sm:p-10">
+      <div className="my-auto mx-auto w-full max-w-[460px]">
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
           
-          {/* Header Title */}
           <div className="text-center mb-6">
-            <h1 className="text-2xl sm:text-[28px] font-bold text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
               {mode === 'login' && 'Sign In'}
               {mode === 'register' && 'Sign Up'}
               {mode === 'forgot' && 'Reset Password'}
@@ -181,22 +175,18 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* ── Google Sign In Button (Exact Figma shape) ── */}
           {(mode === 'login' || mode === 'register') && (
             <div className="space-y-5 mb-5">
               <button
                 type="button"
                 onClick={handleGoogleAuth}
                 disabled={loading || googleLoading}
-                className="w-full h-11 border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50
-                  rounded-xl flex items-center justify-center gap-2.5 text-xs font-semibold text-slate-700
-                  transition-all duration-150 shadow-sm active:scale-[0.99]"
+                className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0062FF]/30 disabled:opacity-50"
               >
                 <GoogleIcon />
                 <span>Sign With Google</span>
               </button>
 
-              {/* ── OR Divider ── */}
               <div className="relative flex items-center justify-center">
                 <div className="border-t border-slate-200 w-full" />
                 <span className="bg-white px-3 text-[11px] font-bold text-slate-400 tracking-wider uppercase absolute">
@@ -206,11 +196,9 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* ── LOGIN FORM ── */}
           {mode === 'login' && (
             <form onSubmit={handleLogin} className="space-y-4">
               
-              {/* Email Input Field with Figma Floating Tag */}
               <div className="relative">
                 <div className="border border-slate-300 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 bg-white focus-within:border-[#0062FF] focus-within:ring-1 focus-within:ring-[#0062FF] transition-all">
                   <Mail size={16} className="text-slate-400 shrink-0" />
@@ -219,7 +207,7 @@ export default function LoginPage() {
                     placeholder="Your Email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full text-xs text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
+                    className="w-full bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
                     required
                   />
                 </div>
@@ -228,7 +216,6 @@ export default function LoginPage() {
                 </span>
               </div>
 
-              {/* Password Input Field with Figma Floating Tag */}
               <div className="relative">
                 <div className="border border-slate-300 rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 bg-white focus-within:border-[#0062FF] focus-within:ring-1 focus-within:ring-[#0062FF] transition-all">
                   <Lock size={16} className="text-slate-400 shrink-0" />
@@ -243,7 +230,8 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPass(!showPass)}
-                    className="text-slate-400 hover:text-slate-600 focus:outline-none"
+                    aria-label={showPass ? 'Hide password' : 'Show password'}
+                    className="text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0062FF]/30"
                   >
                     {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
@@ -253,7 +241,6 @@ export default function LoginPage() {
                 </span>
               </div>
 
-              {/* Remember Me + Forget Password Row */}
               <div className="flex items-center justify-between text-xs pt-0.5">
                 <label className="flex items-center gap-2 cursor-pointer text-slate-600">
                   <input
@@ -273,17 +260,14 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              {/* Primary Blue Button */}
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs rounded-xl
-                  transition-all duration-150 shadow-md shadow-[#0062FF]/20 flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
+                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0062FF] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0052D4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0062FF]/30 disabled:opacity-50"
               >
                 {loading ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Log in'}
               </button>
 
-              {/* Footer Switcher */}
               <p className="text-center text-xs text-slate-500 pt-2">
                 Don’t have an account yet?{' '}
                 <button
@@ -297,7 +281,6 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* ── REGISTER FORM ── */}
           {mode === 'register' && (
             <form onSubmit={handleRegister} className="space-y-4">
               <div className="relative">
@@ -308,7 +291,7 @@ export default function LoginPage() {
                     placeholder="Full Name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
+                    className="w-full bg-transparent text-sm text-slate-800 focus:outline-none"
                     required
                   />
                 </div>
@@ -323,7 +306,7 @@ export default function LoginPage() {
                     placeholder="Your Email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
+                    className="w-full bg-transparent text-sm text-slate-800 focus:outline-none"
                     required
                   />
                 </div>
@@ -338,7 +321,7 @@ export default function LoginPage() {
                     placeholder="Password (min 8 chars)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
+                    className="w-full bg-transparent text-sm text-slate-800 focus:outline-none"
                     required
                   />
                 </div>
@@ -353,7 +336,7 @@ export default function LoginPage() {
                     placeholder="Confirm Password"
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
-                    className="w-full text-xs text-slate-800 focus:outline-none bg-transparent"
+                    className="w-full bg-transparent text-sm text-slate-800 focus:outline-none"
                     required
                   />
                 </div>
@@ -381,7 +364,6 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* ── FORGOT PASSWORD ── */}
           {mode === 'forgot' && (
             <form onSubmit={handleForgot} className="space-y-4">
               <div className="relative">
@@ -417,7 +399,6 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* ── OTP CODE ── */}
           {mode === 'otp' && (
             <form onSubmit={handleOtp} className="space-y-4">
               <input
@@ -438,7 +419,6 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* ── RESET PASSWORD ── */}
           {mode === 'reset' && (
             <form onSubmit={handleReset} className="space-y-4">
               <input
@@ -462,12 +442,10 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ─── Footer ─── */}
       <div className="w-full text-center text-[11px] text-slate-400">
         © 2025 Collabspace — Team C Competition Entry
       </div>
 
-      {/* ─── Google Account Modal ─── */}
     </div>
   );
 }

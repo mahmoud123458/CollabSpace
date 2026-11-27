@@ -138,20 +138,23 @@ export const MeetingsPage: React.FC = () => {
   const loadErrors = [meetingsError, projectsError].filter((message): message is string => Boolean(message));
 
   return (
-    <div className="space-y-6 pb-12 font-sans">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Meetings</h1>
+    <div className="space-y-5 pb-12 font-sans">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Meetings</h1>
+          <p className="mt-1 text-sm text-slate-500">Schedule and review meetings across your projects.</p>
+        </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0062FF] hover:bg-[#0052D4] text-white font-bold text-xs shadow-md shadow-[#0062FF]/20 transition-all"
+          className="flex items-center justify-center gap-2 self-start rounded-xl bg-[#0062FF] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0052D4] sm:self-auto"
         >
+          <Plus size={16} aria-hidden="true" />
           <span>Add Meeting</span>
-          <Plus size={14} />
         </button>
       </div>
 
-      {loading && <p className="text-sm text-slate-500">Loading meetings and projects...</p>}
+      {loading && <p role="status" className="text-sm text-slate-500">Loading meetings and projects...</p>}
       {loadErrors.length > 0 && (
         <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           {loadErrors.join(' ')}
@@ -161,23 +164,23 @@ export const MeetingsPage: React.FC = () => {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <button type="button" aria-label="Previous period" onClick={() => shiftCalendar(-1)} className="p-1 text-slate-400 hover:text-black">
+          <button type="button" aria-label="Previous period" onClick={() => shiftCalendar(-1)} className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900">
             <ChevronLeft size={16} />
           </button>
-          <span className="font-bold text-base text-slate-900">{rangeLabel}</span>
-          <button type="button" aria-label="Next period" onClick={() => shiftCalendar(1)} className="p-1 text-slate-400 hover:text-black">
+          <span className="text-sm font-semibold text-slate-900 sm:text-base">{rangeLabel}</span>
+          <button type="button" aria-label="Next period" onClick={() => shiftCalendar(1)} className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900">
             <ChevronRight size={16} />
           </button>
         </div>
-        <label className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 shadow-sm">
+        <label className="flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 sm:self-auto">
           <span>View</span>
           <select
             aria-label="Calendar view"
             value={calendarView}
             onChange={event => setCalendarView(event.target.value as 'week' | 'month')}
-            className="bg-transparent outline-none"
+            className="bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-[#0062FF]"
           >
             <option value="week">Week</option>
             <option value="month">Month</option>
@@ -185,7 +188,7 @@ export const MeetingsPage: React.FC = () => {
         </label>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-x-auto">
+      <div aria-label="Meetings calendar" className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div className="min-w-[900px]">
           <div className="grid grid-cols-7 border-b border-slate-100 text-center">
             {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
@@ -245,7 +248,9 @@ export const MeetingsPage: React.FC = () => {
       </div>
 
       {!loading && !meetingsError && visibleMeetings.length === 0 && (
-        <p className="text-center text-sm text-slate-500">No meetings in this period.</p>
+        <p className="rounded-2xl border border-slate-200/80 bg-white p-5 text-center text-sm text-slate-500 shadow-sm">
+          No meetings in this period.
+        </p>
       )}
 
       {modalOpen && (

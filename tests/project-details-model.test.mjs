@@ -30,3 +30,21 @@ test('preserves empty project detail lists', () => {
 test('distinguishes malformed list responses from empty results', () => {
   assert.equal(projectDetailsModel.responseList({ data: { page: 1 } }), null);
 });
+
+test('fills dates missing from project overview with values from the project list', () => {
+  const overview = { id: 45, start_date: null, deadline: '' };
+  const projectListItem = {
+    id: 45,
+    start_date: '2026-11-12',
+    deadline: '2026-12-12',
+  };
+
+  assert.deepEqual(
+    projectDetailsModel.mergeProjectDates(overview, projectListItem),
+    {
+      ...overview,
+      start_date: '2026-11-12',
+      deadline: '2026-12-12',
+    },
+  );
+});

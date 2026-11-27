@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { createServer } from 'vite';
 
 let vite;
 let model;
+let projectsPageSource;
+let dashboardPageSource;
+let aiChatPageSource;
 
 before(async () => {
   vite = await createServer({
@@ -11,6 +15,9 @@ before(async () => {
     appType: 'custom',
   });
   model = await vite.ssrLoadModule('/src/pages/projects/projectListModel.ts');
+  projectsPageSource = await readFile(new URL('../src/pages/projects/ProjectsListPage.tsx', import.meta.url), 'utf8');
+  dashboardPageSource = await readFile(new URL('../src/pages/dashboard/DashboardPage.tsx', import.meta.url), 'utf8');
+  aiChatPageSource = await readFile(new URL('../src/pages/chat/AIChatPage.tsx', import.meta.url), 'utf8');
 });
 
 after(async () => {
@@ -83,4 +90,37 @@ test('buildProjectsSearchUrl encodes trimmed query', () => {
     model.buildProjectsSearchUrl(' München & beta '),
     '/projects?search=M%C3%BCnchen%20%26%20beta',
   );
+});
+
+test('keeps reference dashboard panels and links recent files to the profile', () => {
+  for (const panel of ['Active Projects', 'Recent Files', 'Tasks', 'Teams', 'Upcoming Meetings', 'Ask AI']) {
+    assert.ok(dashboardPageSource.includes(panel), `dashboard should retain the ${panel} panel`);
+  }
+  assert.match(dashboardPageSource, /APP_ROUTES\.profile\}\?tab=files/);
+  assert.doesNotMatch(dashboardPageSource, /to="\/teams"|to="\/files"/);
+});
+
+test('Ask AI page uses the shared response parser', () => {
+  assert.match(aiChatPageSource, /getAIResponseText\(response\)/);
+});
+
+test('Dashboard Ask AI action navigates to its dedicated page', () => {
+  assert.match(dashboardPageSource, /to=\{APP_ROUTES\.askAI\}/);
+  assert.doesNotMatch(dashboardPageSource, /api\.askAI\(/);
+  assert.doesNotMatch(dashboardPageSource, /handleAskAI/);
+});
+
+test('dashboard loads details for the selected team', () => {
+  assert.match(dashboardPageSource, /api\.getTeamDetails\(selectedTeam\.id\)/);
+  assert.match(dashboardPageSource, /getDashboardTeamDetails/);
+});
+
+test('keeps project list dates and filters without linking rows to removed detail routes', () => {
+  for (const column of ['Project Name', 'Start Date', 'Deadline', 'Status', 'Files', 'Teams', 'Priority']) {
+    assert.ok(projectsPageSource.includes(column), `project list should retain the ${column} column`);
+  }
+  assert.match(projectsPageSource, /Filter projects by status/);
+  assert.match(projectsPageSource, /Sort projects/);
+  assert.doesNotMatch(projectsPageSource, /All Teams|Filter projects by team/);
+  assert.doesNotMatch(projectsPageSource, /navigate\(`\/projects\/\$\{p\.id\}`\)/);
 });

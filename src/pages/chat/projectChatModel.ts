@@ -42,13 +42,13 @@ export function unwrapApiItem<T>(response: unknown): T | null {
 
 export function toProjectChannels(projects: Project[]): ProjectChannel[] {
   return projects.map(project => {
-    const name = project.title || project.name;
+    const name = project.title?.trim() || project.name.trim();
     return {
       id: project.id,
       projectId: project.id,
       name,
       type: 'channel',
-      avatarText: name.trim().charAt(0).toUpperCase(),
+      avatarText: name.charAt(0).toUpperCase(),
     };
   });
 }

@@ -5,15 +5,30 @@
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --app-canvas: #f5f7fa;
+    --app-surface: #ffffff;
+    --app-brand: #0062ff;
+  }
+
+  html {
+    min-width: 320px;
+    background: var(--app-canvas);
   }
 
   body {
     font-family: var(--font-sans);
+    min-height: 100vh;
+    margin: 0;
+    color: #0f172a;
+    background: var(--app-canvas);
+  }
+
+  #root {
+    min-height: 100vh;
   }
 
 }
 
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -40,7 +55,6 @@
   background: #475569;
 }
 
-/* Glassmorphism helpers */
 .glass {
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(12px);
