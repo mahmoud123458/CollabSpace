@@ -1,4 +1,4 @@
-import type { Project, Task, Team, TeamMember } from '../../types';
+import type { Project, ProjectFile, Task, Team, TeamMember } from '../../types';
 
 export const PROJECT_WORKSPACE_TABS = [
   { id: 'overview', label: 'Overview' },
@@ -22,6 +22,9 @@ const TASK_COLUMN_SHAPES = [
   ['in_review', 'In Review'],
   ['completed', 'Completed'],
 ] as const;
+
+const MAX_PROJECT_FILE_SIZE = 25 * 1024 * 1024;
+const PROJECT_FILE_EXTENSIONS = new Set(['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -65,6 +68,28 @@ export function getMemberCompletion(member: TeamMember): number | null {
     return boundedPercentage(member.progress_percentage);
   }
   return getTaskCompletion(member.tasks_completed, member.tasks_total);
+}
+
+export function validateProjectFile(file: { name: string; size: number }): string | null {
+  if (!Number.isFinite(file.size) || file.size < 0 || file.size > MAX_PROJECT_FILE_SIZE) {
+    return 'Files must be 25 MB or smaller.';
+  }
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  if (!extension || !PROJECT_FILE_EXTENSIONS.has(extension)) {
+    return 'Choose a supported PDF, DOC, DOCX, PNG, JPG, or JPEG file.';
+  }
+  return null;
+}
+
+export function getRecentProjectFiles(files: ProjectFile[]): ProjectFile[] {
+  const hasValidTimestamps = files.every(file => (
+    typeof file.created_at === 'string'
+    && Number.isFinite(Date.parse(file.created_at))
+  ));
+  const orderedFiles = hasValidTimestamps
+    ? [...files].sort((left, right) => Date.parse(right.created_at!) - Date.parse(left.created_at!))
+    : files;
+  return orderedFiles.slice(0, 3);
 }
 
 export function getProjectTaskColumns(response: unknown): ProjectTaskColumns | null {

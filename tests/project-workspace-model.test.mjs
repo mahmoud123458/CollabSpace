@@ -108,3 +108,29 @@ test('normalizes direct columns and rejects malformed task board responses', () 
   });
   assert.equal(model.getProjectTaskColumns?.({ data: { message: 'not a board' } }), null);
 });
+
+test('validates project file types and the 25 MB size limit', () => {
+  for (const name of ['brief.pdf', 'report.DOC', 'proposal.docx', 'design.png', 'photo.jpg', 'photo.JPEG']) {
+    assert.equal(model.validateProjectFile?.({ name, size: 1024 }), null, `${name} should be accepted`);
+  }
+  assert.match(model.validateProjectFile?.({ name: 'script.exe', size: 1024 }) ?? '', /supported/i);
+  assert.equal(model.validateProjectFile?.({ name: 'large.pdf', size: 25 * 1024 * 1024 }), null);
+  assert.match(
+    model.validateProjectFile?.({ name: 'too-large.pdf', size: (25 * 1024 * 1024) + 1 }) ?? '',
+    /25 MB/i,
+  );
+});
+
+test('shows at most the three newest files only when every file has a valid timestamp', () => {
+  const files = [
+    { id: 1, name: 'first.pdf', mime_type: 'application/pdf', created_at: '2026-01-01T10:00:00Z' },
+    { id: 2, name: 'second.pdf', mime_type: 'application/pdf', created_at: '2026-01-03T10:00:00Z' },
+    { id: 3, name: 'third.pdf', mime_type: 'application/pdf', created_at: '2026-01-02T10:00:00Z' },
+    { id: 4, name: 'fourth.pdf', mime_type: 'application/pdf', created_at: '2026-01-04T10:00:00Z' },
+  ];
+  assert.deepEqual(model.getRecentProjectFiles?.(files).map(file => file.id), [4, 2, 3]);
+  assert.deepEqual(model.getRecentProjectFiles?.([
+    ...files.slice(0, 3),
+    { id: 5, name: 'unknown-date.pdf', mime_type: 'application/pdf' },
+  ]).map(file => file.id), [1, 2, 3]);
+});
