@@ -86,6 +86,7 @@ git commit -m "feat: add project workspace overview and tabs" -m "Co-authored-by
 ### Task 2: Project-scoped Tasks board
 
 **Files:**
+- Modify: `src/pages/projects/ProjectDetailsPage.tsx`
 - Create: `src/pages/projects/ProjectTasksTab.tsx`
 - Modify: `src/pages/projects/projectWorkspaceModel.ts`
 - Create: `tests/project-tasks-tab.test.mjs`
@@ -124,13 +125,14 @@ Expected: production build succeeds.
 - [ ] **Step 5: Commit Task 2**
 
 ```bash
-git add src/pages/projects/ProjectTasksTab.tsx src/pages/projects/projectWorkspaceModel.ts tests/project-tasks-tab.test.mjs tests/project-workspace-model.test.mjs
+git add docs/superpowers/plans/2026-11-27-project-workspace-tabs.md src/pages/projects/ProjectDetailsPage.tsx src/pages/projects/ProjectTasksTab.tsx src/pages/projects/projectWorkspaceModel.ts tests/project-tasks-tab.test.mjs tests/project-workspace-model.test.mjs
 git commit -m "feat: add project task board tab" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
 
 ### Task 3: Project Teams tab
 
 **Files:**
+- Modify: `src/pages/projects/ProjectDetailsPage.tsx`
 - Create: `src/pages/projects/ProjectTeamsTab.tsx`
 - Modify: `src/pages/projects/projectWorkspaceModel.ts`
 - Create: `tests/project-teams-tab.test.mjs`
@@ -167,13 +169,14 @@ Expected: production build succeeds.
 - [ ] **Step 5: Commit Task 3**
 
 ```bash
-git add src/pages/projects/ProjectTeamsTab.tsx src/pages/projects/projectWorkspaceModel.ts tests/project-teams-tab.test.mjs
+git add src/pages/projects/ProjectDetailsPage.tsx src/pages/projects/ProjectTeamsTab.tsx src/pages/projects/projectWorkspaceModel.ts tests/project-teams-tab.test.mjs
 git commit -m "feat: add project teams tab" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
 
 ### Task 4: Project Files tab and final verification
 
 **Files:**
+- Modify: `src/pages/projects/ProjectDetailsPage.tsx`
 - Create: `src/pages/projects/ProjectFilesTab.tsx`
 - Modify: `src/pages/projects/projectWorkspaceModel.ts`
 - Create: `tests/project-files-tab.test.mjs`
@@ -219,6 +222,6 @@ Expected: no whitespace errors.
 - [ ] **Step 5: Commit Task 4**
 
 ```bash
-git add src/pages/projects/ProjectFilesTab.tsx src/pages/projects/projectWorkspaceModel.ts tests/project-files-tab.test.mjs tests/project-workspace-model.test.mjs
+git add src/pages/projects/ProjectDetailsPage.tsx src/pages/projects/ProjectFilesTab.tsx src/pages/projects/projectWorkspaceModel.ts tests/project-files-tab.test.mjs tests/project-workspace-model.test.mjs
 git commit -m "feat: add project files tab" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
