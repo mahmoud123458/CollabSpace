@@ -1,4 +1,4 @@
-import type { Project } from '../../types';
+import type { Project, ProjectMessage, User } from '../../types';
 
 export interface ProjectChannel {
   id: number;
@@ -56,4 +56,16 @@ export function toProjectChannels(projects: Project[]): ProjectChannel[] {
 export function filterProjectChannels(channels: ProjectChannel[], query: string): ProjectChannel[] {
   const normalizedQuery = query.trim().toLowerCase();
   return channels.filter(channel => channel.name.toLowerCase().includes(normalizedQuery));
+}
+
+export function getProjectMessageAuthor(
+  message: ProjectMessage,
+  currentUser?: User | null,
+): { isMine: boolean; name: string; avatarUrl?: string | null } {
+  const isMine = message.user_id === currentUser?.id;
+  return {
+    isMine,
+    name: isMine ? currentUser?.name || 'You' : message.user?.name || 'Project member',
+    avatarUrl: isMine ? currentUser?.avatar_url : message.user?.avatar_url,
+  };
 }

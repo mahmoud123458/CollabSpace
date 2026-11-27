@@ -66,3 +66,18 @@ test('preserves a draft changed while a message is being sent', () => {
     { appendToCurrentProject: true, clearDraft: false },
   );
 });
+
+test('uses a neutral author label when message sender details are absent', () => {
+  const author = projectChatModel.getProjectMessageAuthor({
+    id: 8,
+    project_id: 1,
+    user_id: 4,
+    message: 'Hello',
+  });
+
+  assert.deepEqual(author, {
+    isMine: false,
+    name: 'Project member',
+    avatarUrl: undefined,
+  });
+});
