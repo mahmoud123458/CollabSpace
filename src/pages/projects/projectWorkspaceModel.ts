@@ -1,4 +1,4 @@
-import type { Project, Task } from '../../types';
+import type { Project, Task, Team, TeamMember } from '../../types';
 
 export const PROJECT_WORKSPACE_TABS = [
   { id: 'overview', label: 'Overview' },
@@ -34,6 +34,37 @@ function isTask(value: unknown): value is Task {
     && typeof value.name === 'string'
     && typeof value.priority === 'string'
     && typeof value.status === 'string';
+}
+
+function boundedPercentage(value: number): number {
+  return Math.max(0, Math.min(100, value));
+}
+
+function getTaskCompletion(completed: number | undefined, total: number | undefined): number | null {
+  if (
+    typeof completed !== 'number'
+    || !Number.isFinite(completed)
+    || typeof total !== 'number'
+    || !Number.isFinite(total)
+    || total <= 0
+  ) {
+    return null;
+  }
+  return boundedPercentage((completed / total) * 100);
+}
+
+export function getTeamCompletion(team: Team): number | null {
+  if (typeof team.completion_percentage === 'number' && Number.isFinite(team.completion_percentage)) {
+    return boundedPercentage(team.completion_percentage);
+  }
+  return getTaskCompletion(team.completed_tasks, team.total_tasks);
+}
+
+export function getMemberCompletion(member: TeamMember): number | null {
+  if (typeof member.progress_percentage === 'number' && Number.isFinite(member.progress_percentage)) {
+    return boundedPercentage(member.progress_percentage);
+  }
+  return getTaskCompletion(member.tasks_completed, member.tasks_total);
 }
 
 export function getProjectTaskColumns(response: unknown): ProjectTaskColumns | null {
@@ -80,12 +111,12 @@ export function getProjectTaskColumns(response: unknown): ProjectTaskColumns | n
 export function getProjectProgress(project: Project): number | null {
   const progress = project.progress_percentage ?? project.progress;
   if (typeof progress === 'number' && Number.isFinite(progress)) {
-    return Math.max(0, Math.min(100, progress));
+    return boundedPercentage(progress);
   }
 
   const total = project.tasks_statistics?.total ?? project.tasks_total;
   const completed = project.tasks_statistics?.completed ?? project.tasks_completed;
   if (typeof total !== 'number' || typeof completed !== 'number' || total <= 0) return null;
 
-  return Math.max(0, Math.min(100, (completed / total) * 100));
+  return boundedPercentage((completed / total) * 100);
 }

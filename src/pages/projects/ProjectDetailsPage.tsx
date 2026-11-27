@@ -8,6 +8,7 @@ import { responseList, mergeProjectDates } from './projectDetailsModel';
 import { getProjectProgress, PROJECT_WORKSPACE_TABS, ProjectWorkspaceTab } from './projectWorkspaceModel';
 import { ProjectOverviewTab } from './ProjectOverviewTab';
 import { ProjectTasksTab } from './ProjectTasksTab';
+import { ProjectTeamsTab } from './ProjectTeamsTab';
 
 function requestError(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback;
@@ -196,6 +197,8 @@ export const ProjectDetailsPage: React.FC = () => {
             />
           ) : currentProject && tab.id === 'tasks' ? (
             <ProjectTasksTab projectId={currentProject.id} />
+          ) : currentProject && tab.id === 'teams' ? (
+            <ProjectTeamsTab teams={currentTeams} error={teamsError} />
           ) : (
             <p className="py-8 text-center text-sm text-slate-500">
               {tab.id === 'tasks' ? 'Project tasks will appear here.' : tab.id === 'teams' ? 'Project teams will appear here.' : 'Project files will appear here.'}
